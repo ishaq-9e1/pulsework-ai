@@ -1,0 +1,37 @@
+const express = require("express");
+const cors = require("cors");
+const helmetConfig = require("./config/helmetConfig");
+const corsConfig = require("./corsConfig");
+const { rejectOperatorKeys } = require("./middleware/validate");
+const { notFound, errorHandler } = require("./middleware/errorHandler");
+function createApp() {
+  const app = express();
+  app.disable("x-powered-by");
+  app.use(helmetConfig);
+  app.use(cors(corsConfig()));
+  app.use(express.json({ limit: "32kb" }));
+  app.use(rejectOperatorKeys);
+  app.get("/", (req, res) =>
+    res.json({
+      message: "PulseWorks backend is running",
+      employeeEndpoint: "/api/employees",
+    }),
+  );
+  app.get(["/api/health", "/health"], (req, res) =>
+    res.json({
+      status: "ok",
+      database:
+        require("mongoose").connection.readyState === 1
+          ? "connected"
+          : "not connected",
+      employeeStorage: process.env.EMPLOYEE_STORAGE || "mongo",
+    }),
+  );
+  app.use(["/api/employees", "/employees"], require("./routes/employeeRoutes"));
+  app.use(["/api/users", "/users"], require("./routes/userRoutes"));
+  app.use(["/api/tasks", "/tasks"], require("./routes/taskRoutes"));
+  app.use(notFound);
+  app.use(errorHandler);
+  return app;
+}
+module.exports = createApp;

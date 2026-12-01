@@ -1,0 +1,10 @@
+const router = require("express").Router();
+const controller = require("../controllers/taskController");
+const { validate, objectId } = require("../middleware/validate");
+const { taskCreate, taskUpdate } = require("../validation/schemas");
+router.get("/", controller.getTasks);
+router.post("/", validate(taskCreate), controller.createTask);
+router.get("/:id", objectId, controller.getTaskById);
+router.put("/:id", objectId, validate(taskUpdate), controller.updateTask);
+router.delete("/:id", objectId, controller.deleteTask);
+module.exports = router;

@@ -1,0 +1,10 @@
+const router = require("express").Router();
+const controller = require("../controllers/employeeController");
+const { validate } = require("../middleware/validate");
+const { employeeCreate, employeeUpdate } = require("../validation/schemas");
+router.get("/", controller.getEmployees);
+router.post("/", validate(employeeCreate), controller.createEmployee);
+router.get("/:id", controller.getEmployeeById);
+router.put("/:id", validate(employeeUpdate), controller.updateEmployee);
+router.delete("/:id", controller.deleteEmployee);
+module.exports = router;

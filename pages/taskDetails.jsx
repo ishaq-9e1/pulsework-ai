@@ -1,0 +1,164 @@
+import { NativeSelect } from "../src/components/ui/NativeSelect";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { useState } from "react";
+import { Pencil, Trash2 } from "lucide-react";
+import {
+  getTask,
+  saveTask,
+  deleteTask,
+  employeeName,
+  projects,
+} from "../src/services/taskService";
+import { Card } from "../src/components/ui/Card";
+import { Button } from "../src/components/ui/Button";
+import { StatusBadge } from "../src/components/TaskTable";
+import NotFound from "./notFound";
+import ConfirmDialog from "../src/components/ui/ConfirmDialog";
+export default function TaskDetails() {
+  const { id } = useParams();
+  return <TaskDetail key={id} id={id} />;
+}
+function TaskDetail({ id }) {
+  const [task, setTask] = useState(() => getTask(id));
+  const [confirming, setConfirming] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const location = useLocation();
+  const navigate = useNavigate();
+  if (!task) return <NotFound />;
+  function remove() {
+    try {
+      deleteTask(id);
+      navigate("/tasks");
+    } catch {
+      setError("Could not delete this task. Please try again.");
+      setConfirming(false);
+    }
+  }
+  function updateStatus(event) {
+    try {
+      setTask(
+        saveTask(
+          {
+            ...task,
+            status: event.target.value,
+          },
+          id,
+        ),
+      );
+      setNotice("Status updated.");
+      setError("");
+    } catch {
+      setError("Could not update the status. Please try again.");
+    }
+  }
+  const dueDate = new Date(task.dueDate + "T12:00:00").toLocaleDateString(
+    undefined,
+    {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    },
+  );
+  const project = projects.find((item) => item.id === task.projectId);
+  return (
+    <>
+      <Link className="back-link" to="/tasks">
+        Back to tasks
+      </Link>
+      {(notice || location.state?.message) && (
+        <p role="status" className="success-message">
+          {notice || location.state.message}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="error-message">
+          {error}
+        </p>
+      )}
+      <div className="page-heading">
+        <div>
+          <p className="page-kicker">{project?.name || "TASK DETAILS"}</p>
+          <h1>{task.title}</h1>
+        </div>
+        <div className="row-actions">
+          <Button variant="outline" asChild>
+            <Link to={"/tasks/" + id + "/edit"}>
+              <Pencil size={14} />
+              Edit task
+            </Link>
+          </Button>
+          <Button variant="destructive" onClick={() => setConfirming(true)}>
+            <Trash2 size={14} />
+            Delete
+          </Button>
+        </div>
+      </div>
+      <div className="detail-layout">
+        <Card className="gap-0 p-6 detail-card">
+          <h2>Description</h2>
+          <p className="task-description">{task.description}</p>
+          <p className="detail-note">
+            {task.updatedAt
+              ? "Last updated " + new Date(task.updatedAt).toLocaleString()
+              : "Open Edit task to change the description, assignment or due date."}
+          </p>
+        </Card>
+        <Card className="gap-0 p-6 task-summary">
+          <dl className="detail-grid">
+            <div>
+              <dt>
+                <label htmlFor="task-status">Status</label>
+              </dt>
+              <dd>
+                <NativeSelect
+                  id="task-status"
+                  className={
+                    "status-select status-" +
+                    task.status.toLowerCase().replaceAll(" ", "-")
+                  }
+                  value={task.status}
+                  onChange={updateStatus}
+                >
+                  {["Pending", "In Progress", "Completed"].map((status) => (
+                    <option key={status}>{status}</option>
+                  ))}
+                </NativeSelect>
+              </dd>
+            </div>
+            <div>
+              <dt>Assigned employee</dt>
+              <dd>{employeeName(task.assignedTo)}</dd>
+            </div>
+            <div>
+              <dt>Due date</dt>
+              <dd>{dueDate}</dd>
+            </div>
+            <div>
+              <dt>Priority</dt>
+              <dd>
+                <StatusBadge value={task.priority} />
+              </dd>
+            </div>
+            <div>
+              <dt>Project</dt>
+              <dd>
+                <Link to={"/tasks?project=" + task.projectId}>
+                  {project?.name || "No project"}
+                </Link>
+              </dd>
+            </div>
+          </dl>
+        </Card>
+      </div>
+      {confirming && (
+        <ConfirmDialog
+          title="Delete task?"
+          message={"“" + task.title + "” will be removed from your workspace."}
+          onConfirm={remove}
+          onCancel={() => setConfirming(false)}
+        />
+      )}
+    </>
+  );
+}

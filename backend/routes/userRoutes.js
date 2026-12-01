@@ -1,0 +1,10 @@
+const router = require("express").Router();
+const controller = require("../controllers/userController");
+const { validate, objectId } = require("../middleware/validate");
+const { userCreate, userUpdate } = require("../validation/schemas");
+router.get("/", controller.getUsers);
+router.post("/", validate(userCreate), controller.createUser);
+router.get("/:id", objectId, controller.getUserById);
+router.put("/:id", objectId, validate(userUpdate), controller.updateUser);
+router.delete("/:id", objectId, controller.deleteUser);
+module.exports = router;
