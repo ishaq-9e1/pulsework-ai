@@ -63,6 +63,7 @@ const taskFields = z
   .object({
     title: text(3, 120),
     description: text(1, 2000),
+    projectId: z.enum(["workspace", "experience"]).optional(),
     assignedTo: id,
     priority: z.enum(["Low", "Medium", "High"]),
     dueDate: date,

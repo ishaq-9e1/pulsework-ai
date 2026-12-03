@@ -2,7 +2,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
-import { getProfile, saveProfile } from "../src/services/profileService";
+import { signIn } from "../src/services/profileService";
 import AuthLayout from "../src/components/AuthLayout";
 import { Input } from "../src/components/ui/Input";
 import { Label } from "../src/components/ui/Label";
@@ -15,27 +15,22 @@ export default function Login() {
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm();
-  function onSubmit(data) {
+  async function onSubmit(data) {
+    setSaveError("");
     try {
-      const previous = getProfile();
-      saveProfile({
-        email: data.email.trim(),
-        fullName: previous.email === data.email.trim() ? previous.fullName : "",
-      });
+      await signIn(data.email.trim(), data.password);
       navigate("/dashboard");
-    } catch {
-      setSaveError(
-        "Could not open the workspace. Check that browser storage is available.",
-      );
+    } catch (error) {
+      setSaveError(error.response?.data?.error || "Could not reach the account service.");
     }
   }
   return (
     <AuthLayout>
       <form noValidate onSubmit={handleSubmit(onSubmit)}>
         <p className="auth-note">
-          Workspace preview · Your session stays on this device.
+          Your session stays in this tab.
         </p>
         {saveError && (
           <p className="field-error" role="alert">
@@ -110,11 +105,10 @@ export default function Login() {
         </div>
         {help && (
           <p role="status" className="auth-note">
-            Password recovery is not available in this preview. Use any email
-            and a password with at least 8 characters to explore the workspace.
+            Contact your workspace administrator for help recovering your account.
           </p>
         )}
-        <Button type="submit" className="sign-in-btn h-11 w-full">
+        <Button disabled={isSubmitting} type="submit" className="sign-in-btn h-11 w-full">
           Sign in
         </Button>
         <p className="auth-switch">

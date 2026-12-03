@@ -1,3 +1,4 @@
+import { useWorkspaceTasks } from "../src/services/useWorkspaceTasks";
 import { Link } from "react-router-dom";
 import {
   CheckSquare,
@@ -19,13 +20,12 @@ import { Badge } from "../src/components/ui/Badge";
 import { Separator } from "../src/components/ui/Separator";
 import SystemBanner from "../src/components/SystemBanner";
 import {
-  getTasks,
   employeeName,
   formatDueDate,
 } from "../src/services/taskService";
 import { StatusBadge } from "../src/components/TaskTable";
 export default function Landing() {
-  const tasks = getTasks();
+  const { tasks } = useWorkspaceTasks();
   const open = tasks.filter((task) => task.status !== "Completed");
   const inProgress = tasks.filter(
     (task) => task.status === "In Progress",
@@ -157,7 +157,7 @@ export default function Landing() {
                           {task.title}
                         </p>
                         <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                          {employeeName(task.assignedTo)} ·{" "}
+                          {task.assigneeName || employeeName(task.assignedTo)} ·{" "}
                           {formatDueDate(task.dueDate)}
                         </p>
                       </div>

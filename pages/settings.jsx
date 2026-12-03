@@ -1,3 +1,4 @@
+import ProfileImage from "../src/components/ProfileImage";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
@@ -68,6 +69,7 @@ export default function Settings() {
           {error}
         </p>
       )}
+      <ProfileImage />
       <Card className="gap-0 p-6 detail-card settings-profile">
         <h2>Your profile</h2>
         <p>Used for your name and initials in this workspace.</p>
@@ -117,9 +119,7 @@ export default function Settings() {
       <Card className="gap-0 p-6 detail-card settings-profile">
         <h2>Workspace data</h2>
         <p>
-          Tasks stay in this browser, and your preview profile stays in this
-          tab. Employee records are managed separately through the backend API.
-          Account authentication and task synchronization are not connected yet.
+          New tasks and employee records are saved in MongoDB. Sample tasks stay in this browser.
         </p>
         <div className="settings-row">
           <div>

@@ -80,13 +80,13 @@ test("landing, login and registration keep the frontend demo flow working", asyn
   await page.getByRole("link", { name: "Log in", exact: true }).click();
   await page.getByRole("button", { name: "Sign in", exact: false }).click();
   await expect(page.getByText("Email is required.")).toBeVisible();
-  await page.getByLabel("WORK EMAIL").fill("student@example.com");
-  await page.getByLabel("PASSWORD", { exact: true }).fill("practice123");
+  await page.getByLabel("WORK EMAIL").fill("assignee@example.test");
+  await page.getByLabel("PASSWORD", { exact: true }).fill("BrowserPass123");
   await page.getByRole("button", { name: "Sign in", exact: false }).click();
   await expect(page).toHaveURL(/dashboard/);
   await page.goto("/register");
   await page.getByLabel("FULL NAME").fill("Intern Student");
-  await page.getByLabel("WORK EMAIL").fill("intern@example.com");
+  await page.getByLabel("WORK EMAIL").fill("intern-" + Date.now() + "@example.test");
   await page.getByLabel("PASSWORD", { exact: true }).fill("practice123");
   await page.getByLabel("CONFIRM PASSWORD").fill("different123");
   await page.getByRole("button", { name: "Create account" }).click();
@@ -114,7 +114,7 @@ test("create, persist, inspect, edit, filter and delete a task", async ({
   await page
     .getByLabel("Description *")
     .fill("Review all daily tasks before the integration class.");
-  await page.getByLabel("Assigned Employee *").selectOption("ava");
+  await page.getByLabel("Assigned Employee *").selectOption({ label: "Browser Assignee" });
   await page.getByLabel("Priority *").selectOption("High");
   await page.getByLabel("Due Date *").fill("2026-12-12");
   await page.getByRole("button", { name: "Create Task", exact: true }).click();
@@ -278,7 +278,7 @@ test("quick status changes, dashboard counts, global search and profile updates 
   }
   await page.goto("/settings");
   await page.getByLabel("Full name", { exact: true }).fill("Intern Student");
-  await page.getByLabel("Email", { exact: true }).fill("intern@example.com");
+  await page.getByLabel("Email", { exact: true }).fill("intern-" + Date.now() + "@example.test");
   await page.getByRole("button", { name: "Save profile" }).click();
   await expect(page.getByRole("status")).toHaveText("Profile updated.");
   await expect(page.getByRole("link", { name: "Profile settings" })).toHaveText(

@@ -3,6 +3,8 @@ function notFound(req, res) {
 }
 function errorHandler(error, req, res, next) {
   if (res.headersSent) return next(error);
+  if (error.code === "CLOUDINARY_AUTH_FAILED")
+    return res.status(502).json({ error: "Cloudinary rejected the server credentials. Check the API key and secret for this cloud." });
   if (error.code === 11000)
     return res
       .status(409)

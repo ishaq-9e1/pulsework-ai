@@ -1,9 +1,10 @@
+import api from "../config/api";
 import { Link, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { useState } from "react";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { saveProfile } from "../src/services/profileService";
+import { signIn } from "../src/services/profileService";
 import AuthLayout from "../src/components/AuthLayout";
 import { Input } from "../src/components/ui/Input";
 import { Label } from "../src/components/ui/Label";
@@ -26,21 +27,18 @@ export default function Register() {
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(schema),
   });
-  function onSubmit(data) {
+  async function onSubmit(data) {
+    setSaveError("");
     try {
-      saveProfile({
-        fullName: data.fullName,
-        email: data.email,
-      });
+      await api.post("/auth/register", { fullName: data.fullName, email: data.email, password: data.password });
+      await signIn(data.email.trim(), data.password);
       navigate("/dashboard");
-    } catch {
-      setSaveError(
-        "Could not open the workspace. Check that browser storage is available.",
-      );
+    } catch (error) {
+      setSaveError(error.response?.data?.error || "Could not reach the account service.");
     }
   }
   const fields = [
@@ -100,7 +98,7 @@ export default function Register() {
           />
           <span>Show passwords</span>
         </label>
-        <Button type="submit" className="sign-in-btn h-11 w-full">
+        <Button disabled={isSubmitting} type="submit" className="sign-in-btn h-11 w-full">
           Create account
         </Button>
         <p className="auth-switch">

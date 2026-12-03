@@ -1,3 +1,4 @@
+import { useWorkspaceTasks } from "../src/services/useWorkspaceTasks";
 import { Link } from "react-router-dom";
 import {
   CheckCircle2,
@@ -9,7 +10,6 @@ import {
   Plus,
 } from "lucide-react";
 import {
-  getTasks,
   projects,
   formatDueDate,
   isOverdue,
@@ -27,7 +27,7 @@ import { Button } from "../src/components/ui/Button";
 import { Progress } from "../src/components/ui/Progress";
 import { Badge } from "../src/components/ui/Badge";
 export default function Dashboard() {
-  const tasks = getTasks();
+  const { tasks } = useWorkspaceTasks();
   const completed = tasks.filter((task) => task.status === "Completed").length;
   const active = tasks.filter((task) => task.status !== "Completed");
   const overdue = tasks.filter(isOverdue).length;

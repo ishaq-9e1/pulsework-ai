@@ -3,6 +3,7 @@ const mongoose = require("mongoose");
 const connectDB = require("../dbConfig");
 const createApp = require("../app");
 
+process.env.JWT_SECRET = require("node:crypto").randomBytes(32).toString("hex");
 process.env.NODE_ENV = "test";
 process.env.EMPLOYEE_STORAGE = "mongo";
 process.env.CLIENT_ORIGIN = "http://127.0.0.1:5173";
@@ -23,6 +24,9 @@ async function start() {
   await require("../model/employee").create({
     name: "Aarav Mehta",
     email: "aarav.browser-test@example.com",
+  });
+  await require("../model/user").create({
+    fullName: "Browser Assignee", email: "assignee@example.test", password: "BrowserPass123",
   });
   server = createApp().listen(3011, "127.0.0.1");
   await new Promise((resolve, reject) => {

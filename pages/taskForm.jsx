@@ -1,3 +1,4 @@
+import { useWorkspaceTasks } from "../src/services/useWorkspaceTasks";
 import { Textarea } from "../src/components/ui/Textarea";
 import { NativeSelect } from "../src/components/ui/NativeSelect";
 import { useState } from "react";
@@ -11,9 +12,6 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { taskSchema } from "../src/lib/taskSchema";
 import {
-  getTask,
-  saveTask,
-  teamMembers,
   projects,
 } from "../src/services/taskService";
 import { Card } from "../src/components/ui/Card";
@@ -24,12 +22,15 @@ import NotFound from "./notFound";
 export default function TaskForm() {
   const { id } = useParams();
   const [params] = useSearchParams();
+  const store = useWorkspaceTasks();
+  if (store.loading) return <p role="status">Loading assignees...</p>;
+  if (store.loadError) return <p role="alert">{store.loadError}</p>;
   return (
-    <TaskEditor key={id || "new"} id={id} projectId={params.get("project")} />
+    <TaskEditor store={store} key={id || "new"} id={id} projectId={params.get("project")} />
   );
 }
-function TaskEditor({ id, projectId }) {
-  const existing = id ? getTask(id) : null;
+function TaskEditor({ id, projectId, store }) {
+  const existing = store.tasks.find(task => task.id === id);
   const navigate = useNavigate();
   const [saveError, setSaveError] = useState("");
   const {
@@ -51,10 +52,10 @@ function TaskEditor({ id, projectId }) {
     },
   });
   if (id && !existing) return <NotFound />;
-  function onSubmit(data) {
+  async function onSubmit(data) {
     try {
       console.log("Submitted task:", data);
-      const task = saveTask(data, id);
+      const task = await store.saveTask(data, id);
       navigate("/tasks/" + task.id, {
         state: {
           message: id
@@ -64,7 +65,7 @@ function TaskEditor({ id, projectId }) {
       });
     } catch {
       setSaveError(
-        "Unable to save this task. Check that browser storage is available.",
+        "Unable to save this task. Check the backend connection and assigned user.",
       );
     }
   }
@@ -131,13 +132,14 @@ function TaskEditor({ id, projectId }) {
                 {...accessibility("assignedTo")}
               >
                 <option value="">Select an employee</option>
-                {teamMembers.map((member) => (
+                {store.users.map((member) => (
                   <option key={member.id} value={member.id}>
                     {member.name}
                   </option>
                 ))}
               </NativeSelect>
               {error("assignedTo")}
+              {!store.users.length && <p>Register a PulseWorks user to assign this task.</p>}
             </div>
             <div className="form-field">
               <Label htmlFor="priority">Priority *</Label>

@@ -1,10 +1,11 @@
+import { useWorkspaceTasks } from "../src/services/useWorkspaceTasks";
 import { Progress } from "../src/components/ui/Progress";
 import { Link } from "react-router-dom";
 import { FolderKanban, Plus } from "lucide-react";
-import { projects, getTasks } from "../src/services/taskService";
+import { projects } from "../src/services/taskService";
 import { Card } from "../src/components/ui/Card";
 export default function Projects() {
-  const tasks = getTasks();
+  const { tasks } = useWorkspaceTasks();
   return (
     <>
       <div className="page-heading">

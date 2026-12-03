@@ -1,11 +1,9 @@
+import { useWorkspaceTasks } from "../src/services/useWorkspaceTasks";
 import { NativeSelect } from "../src/components/ui/NativeSelect";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import {
-  getTask,
-  saveTask,
-  deleteTask,
   employeeName,
   projects,
 } from "../src/services/taskService";
@@ -19,32 +17,33 @@ export default function TaskDetails() {
   return <TaskDetail key={id} id={id} />;
 }
 function TaskDetail({ id }) {
-  const [task, setTask] = useState(() => getTask(id));
+  const { tasks, loading, loadError, saveTask, deleteTask } = useWorkspaceTasks();
+  const task = tasks.find(item => item.id === id);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const location = useLocation();
   const navigate = useNavigate();
+  if (!task && loading) return <p role="status">Loading task...</p>;
+  if (!task && loadError) return <p role="alert">{loadError}</p>;
   if (!task) return <NotFound />;
-  function remove() {
+  async function remove() {
     try {
-      deleteTask(id);
+      await deleteTask(id);
       navigate("/tasks");
     } catch {
       setError("Could not delete this task. Please try again.");
       setConfirming(false);
     }
   }
-  function updateStatus(event) {
+  async function updateStatus(event) {
     try {
-      setTask(
-        saveTask(
+      await saveTask(
           {
             ...task,
             status: event.target.value,
           },
           id,
-        ),
       );
       setNotice("Status updated.");
       setError("");
@@ -128,7 +127,7 @@ function TaskDetail({ id }) {
             </div>
             <div>
               <dt>Assigned employee</dt>
-              <dd>{employeeName(task.assignedTo)}</dd>
+              <dd>{task.assigneeName || employeeName(task.assignedTo)}</dd>
             </div>
             <div>
               <dt>Due date</dt>

@@ -1,13 +1,10 @@
+import { useWorkspaceTasks } from "../src/services/useWorkspaceTasks";
 import { NativeSelect } from "../src/components/ui/NativeSelect";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import {
-  getTasks,
-  deleteTask,
-  saveTask,
   projects,
-  teamMembers,
   isOverdue,
 } from "../src/services/taskService";
 import TaskTable from "../src/components/TaskTable";
@@ -16,7 +13,7 @@ import { Input } from "../src/components/ui/Input";
 import { Card } from "../src/components/ui/Card";
 import ConfirmDialog from "../src/components/ui/ConfirmDialog";
 export default function Tasks() {
-  const [tasks, setTasks] = useState(getTasks);
+  const { tasks, members: teamMembers, saveTask, deleteTask, loadError } = useWorkspaceTasks();
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [pendingDelete, setPendingDelete] = useState(null);
@@ -59,30 +56,28 @@ export default function Tasks() {
             ["High", "Medium", "Low"].indexOf(b.priority)
           : a.dueDate.localeCompare(b.dueDate),
     );
-  function remove() {
+  async function remove() {
     try {
-      deleteTask(pendingDelete.id);
-      setTasks(getTasks());
+      await deleteTask(pendingDelete.id);
       setNotice("Task deleted.");
       setPendingDelete(null);
       setError("");
     } catch {
       setError(
-        "Your changes could not be saved. Check that browser storage is available.",
+        "Your changes could not be saved. Check the backend connection.",
       );
       setPendingDelete(null);
     }
   }
-  function changeStatus(task, nextStatus) {
+  async function changeStatus(task, nextStatus) {
     try {
-      saveTask(
+      await saveTask(
         {
           ...task,
           status: nextStatus,
         },
         task.id,
       );
-      setTasks(getTasks());
       setNotice("Task marked " + nextStatus.toLowerCase() + ".");
       setError("");
     } catch {
@@ -91,6 +86,7 @@ export default function Tasks() {
   }
   return (
     <>
+      {loadError && <p role="alert">{loadError}</p>}
       <div className="page-heading">
         <div>
           <p className="page-kicker">WORKSPACE</p>

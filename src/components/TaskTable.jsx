@@ -86,7 +86,7 @@ export default function TaskTable({
                 </Link>
                 {compact && (
                   <span className="task-meta">
-                    {employeeName(task.assignedTo)}
+                    {(task.assigneeName || employeeName(task.assignedTo))}
                   </span>
                 )}
               </TableCell>
@@ -100,9 +100,9 @@ export default function TaskTable({
                 >
                   <span className="assignee-cell">
                     <span className="avatar">
-                      {initials(employeeName(task.assignedTo))}
+                      {initials((task.assigneeName || employeeName(task.assignedTo)))}
                     </span>
-                    {employeeName(task.assignedTo)}
+                    {(task.assigneeName || employeeName(task.assignedTo))}
                   </span>
                 </TableCell>
               )}

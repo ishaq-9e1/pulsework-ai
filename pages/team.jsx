@@ -1,3 +1,4 @@
+import { useWorkspaceTasks } from "../src/services/useWorkspaceTasks";
 import {
   Table,
   TableHeader,
@@ -10,7 +11,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
 import { Mail, RefreshCw } from "lucide-react";
-import { teamMembers, getTasks } from "../src/services/taskService";
+
 import { fetchMockEmployees } from "../src/services/mockApi";
 import { Card } from "../src/components/ui/Card";
 import { Button } from "../src/components/ui/Button";
@@ -19,7 +20,7 @@ export default function Team() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
-  const tasks = getTasks();
+  const { tasks, members: teamMembers } = useWorkspaceTasks();
   useEffect(() => {
     const controller = new AbortController();
     fetchMockEmployees(controller.signal)

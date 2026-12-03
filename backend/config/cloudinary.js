@@ -12,6 +12,11 @@ function upload(buffer, publicId) {
     client().upload_stream({
       public_id: publicId, overwrite: false, resource_type: "image", allowed_formats: ["jpg", "jpeg", "png", "webp"],
     }, (error, result) => {
+      if (error?.http_code === 401) {
+        const failure = new Error("Cloudinary rejected the upload credentials.");
+        failure.code = "CLOUDINARY_AUTH_FAILED";
+        return reject(failure);
+      }
       if (error || result?.public_id !== publicId || !result?.secure_url?.startsWith("https://"))
         return reject(new Error("Cloudinary image upload failed"));
       resolve(result.secure_url);

@@ -9,6 +9,7 @@ const taskSchema = new mongoose.Schema(
       maxlength: 120,
     },
     description: { type: String, required: true, trim: true, maxlength: 2000 },
+    projectId: { type: String, enum: ["workspace", "experience"], default: "workspace" },
     assignedTo: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",

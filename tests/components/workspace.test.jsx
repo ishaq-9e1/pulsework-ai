@@ -16,7 +16,11 @@ function open(path) {
   return render(<App />);
 }
 beforeEach(() => {
-  vi.clearAllMocks();
+  vi.resetAllMocks();
+  api.get.mockResolvedValue({ data: [] });
+  api.post.mockImplementation(async (path, data) => ({
+    data: path === "/auth/login" ? { token: "test-session", user: { email: data.email, fullName: "Intern Student" } } : {},
+  }));
 });
 describe("frontend interactions and employee API integration", () => {
   test("login validates inputs, opens dashboard, and never stores passwords", async () => {
@@ -31,7 +35,7 @@ describe("frontend interactions and employee API integration", () => {
     );
     await user.click(screen.getByRole("button", { name: "Sign in" }));
     expect(
-      await screen.findByRole("heading", { name: "Overview", exact: true }),
+      await screen.findByRole("heading", { name: "Welcome back, Intern", exact: true }),
     ).toBeInTheDocument();
     expect(sessionStorage.getItem("pulseworks.profile")).not.toContain(
       "practice123",
@@ -67,8 +71,21 @@ describe("frontend interactions and employee API integration", () => {
       "practice123",
     );
   });
-  test("task form validates, logs, creates, edits, searches and deletes browser data", async () => {
+  test("task form validates, logs, creates, edits, searches and deletes tasks through the API", async () => {
     const user = userEvent.setup();
+    const assignee = { _id: "62a000000000000000000001", fullName: "Ava" };
+    const records = [];
+    api.get.mockImplementation(async path => ({ data: path === "/users" ? [assignee] : [...records] }));
+    api.post.mockImplementation(async (_, data) => {
+      const record = { ...data, _id: "62a000000000000000000002", assignedTo: assignee };
+      records.push(record);
+      return { data: record };
+    });
+    api.put.mockImplementation(async (_, data) => {
+      Object.assign(records[0], data, { assignedTo: assignee });
+      return { data: records[0] };
+    });
+    api.delete.mockImplementation(async () => { records.pop(); });
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     open("/tasks/new");
     await user.click(
@@ -87,7 +104,7 @@ describe("frontend interactions and employee API integration", () => {
     );
     await user.selectOptions(
       screen.getByLabelText("Assigned Employee *"),
-      "ava",
+      assignee._id,
     );
     await user.selectOptions(screen.getByLabelText("Priority *"), "High");
     await user.type(screen.getByLabelText("Due Date *"), "2026-12-12");
@@ -102,7 +119,7 @@ describe("frontend interactions and employee API integration", () => {
         priority: "High",
       }),
     );
-    expect(localStorage.getItem("pulseworks.tasks.v1")).toContain(
+    expect(records[0].title).toBe(
       "Prepare mentor review",
     );
     await user.click(
