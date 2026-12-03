@@ -1,10 +1,15 @@
 const router = require("express").Router();
 const controller = require("../controllers/userController");
+const { authenticate, ownAccount } = require("../middleware/auth");
+const { readImage } = require("../middleware/profileImage");
+const images = require("../controllers/profileImageController");
 const { validate, objectId } = require("../middleware/validate");
 const { userCreate, userUpdate } = require("../validation/schemas");
 router.get("/", controller.getUsers);
 router.post("/", validate(userCreate), controller.createUser);
 router.get("/:id", objectId, controller.getUserById);
-router.put("/:id", objectId, validate(userUpdate), controller.updateUser);
-router.delete("/:id", objectId, controller.deleteUser);
+router.post("/me/profile-image", authenticate, readImage, images.replace);
+router.delete("/me/profile-image", authenticate, images.remove);
+router.put("/:id", objectId, authenticate, ownAccount, validate(userUpdate), controller.updateUser);
+router.delete("/:id", objectId, authenticate, ownAccount, controller.deleteUser);
 module.exports = router;

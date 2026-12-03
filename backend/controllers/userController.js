@@ -1,4 +1,5 @@
 const User = require("../model/user");
+const { trusted } = require("mongoose");
 const Task = require("../model/task");
 async function getUsers(req, res) {
   res.json(
@@ -42,7 +43,11 @@ async function deleteUser(req, res) {
     return res.status(409).json({
       error: "Reassign or delete this user's tasks before deleting the user",
     });
-  await user.deleteOne();
+  const deleted = await User.deleteOne({
+    _id: user._id, profileImagePublicId: null, "pendingImageDeletes.0": trusted({ $exists: false }),
+  });
+  if (!deleted.deletedCount)
+    return res.status(409).json({ error: "Delete your profile image before deleting your account" });
   res.json({
     message: "User deleted successfully",
   });

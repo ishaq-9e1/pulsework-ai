@@ -47,7 +47,7 @@ const userCreate = z
     fullName: text(2, 100),
     email,
     password,
-    role: z.enum(["Employee", "Manager"]).default("Employee"),
+    role: z.literal("Employee").default("Employee"),
   })
   .strict();
 const userUpdate = nonEmpty(

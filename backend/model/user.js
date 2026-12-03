@@ -18,6 +18,9 @@ const userSchema = new mongoose.Schema(
       match: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
     },
     password: { type: String, required: true, minlength: 8, select: false },
+    profileImageUrl: { type: String, default: null },
+    profileImagePublicId: { type: String, default: null },
+    pendingImageDeletes: { type: [String], select: false, default: [] },
     role: { type: String, enum: ["Employee", "Manager"], default: "Employee" },
   },
   {
@@ -26,6 +29,7 @@ const userSchema = new mongoose.Schema(
     toJSON: {
       transform(doc, result) {
         delete result.password;
+        delete result.pendingImageDeletes;
         return result;
       },
     },

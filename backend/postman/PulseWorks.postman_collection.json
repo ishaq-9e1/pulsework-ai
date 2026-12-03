@@ -38,8 +38,12 @@
         "header": [],
         "url": {
           "raw": "{{baseUrl}}/health",
-          "host": ["{{baseUrl}}"],
-          "path": ["health"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "health"
+          ]
         }
       },
       "event": [
@@ -69,8 +73,12 @@
         ],
         "url": {
           "raw": "{{baseUrl}}/health",
-          "host": ["{{baseUrl}}"],
-          "path": ["health"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "health"
+          ]
         }
       },
       "event": [
@@ -98,8 +106,12 @@
         ],
         "url": {
           "raw": "{{baseUrl}}/health",
-          "host": ["{{baseUrl}}"],
-          "path": ["health"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "health"
+          ]
         }
       },
       "event": [
@@ -126,8 +138,12 @@
         ],
         "url": {
           "raw": "{{baseUrl}}/employees",
-          "host": ["{{baseUrl}}"],
-          "path": ["employees"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "employees"
+          ]
         },
         "body": {
           "mode": "raw",
@@ -159,8 +175,12 @@
         "header": [],
         "url": {
           "raw": "{{baseUrl}}/employees",
-          "host": ["{{baseUrl}}"],
-          "path": ["employees"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "employees"
+          ]
         }
       },
       "event": [
@@ -182,8 +202,13 @@
         "header": [],
         "url": {
           "raw": "{{baseUrl}}/employees/{{employeeId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["employees", "{{employeeId}}"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "employees",
+            "{{employeeId}}"
+          ]
         }
       },
       "event": [
@@ -210,8 +235,13 @@
         ],
         "url": {
           "raw": "{{baseUrl}}/employees/{{employeeId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["employees", "{{employeeId}}"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "employees",
+            "{{employeeId}}"
+          ]
         },
         "body": {
           "mode": "raw",
@@ -242,8 +272,13 @@
         "header": [],
         "url": {
           "raw": "{{baseUrl}}/employees/invalid",
-          "host": ["{{baseUrl}}"],
-          "path": ["employees", "invalid"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "employees",
+            "invalid"
+          ]
         }
       },
       "event": [
@@ -270,8 +305,12 @@
         ],
         "url": {
           "raw": "{{baseUrl}}/users",
-          "host": ["{{baseUrl}}"],
-          "path": ["users"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "users"
+          ]
         },
         "body": {
           "mode": "raw",
@@ -298,6 +337,40 @@
       ]
     },
     {
+      "name": "Log in",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"PracticePass123\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"authToken\", pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "10 Duplicate email",
       "request": {
         "method": "POST",
@@ -309,8 +382,12 @@
         ],
         "url": {
           "raw": "{{baseUrl}}/users",
-          "host": ["{{baseUrl}}"],
-          "path": ["users"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "users"
+          ]
         },
         "body": {
           "mode": "raw",
@@ -346,8 +423,12 @@
         ],
         "url": {
           "raw": "{{baseUrl}}/users",
-          "host": ["{{baseUrl}}"],
-          "path": ["users"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "users"
+          ]
         },
         "body": {
           "mode": "raw",
@@ -383,8 +464,12 @@
         ],
         "url": {
           "raw": "{{baseUrl}}/users",
-          "host": ["{{baseUrl}}"],
-          "path": ["users"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "users"
+          ]
         },
         "body": {
           "mode": "raw",
@@ -415,8 +500,12 @@
         "header": [],
         "url": {
           "raw": "{{baseUrl}}/users",
-          "host": ["{{baseUrl}}"],
-          "path": ["users"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "users"
+          ]
         }
       },
       "event": [
@@ -439,8 +528,13 @@
         "header": [],
         "url": {
           "raw": "{{baseUrl}}/users/{{userId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["users", "{{userId}}"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "users",
+            "{{userId}}"
+          ]
         }
       },
       "event": [
@@ -468,8 +562,13 @@
         ],
         "url": {
           "raw": "{{baseUrl}}/users/{{userId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["users", "{{userId}}"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "users",
+            "{{userId}}"
+          ]
         },
         "body": {
           "mode": "raw",
@@ -479,6 +578,16 @@
               "language": "json"
             }
           }
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{authToken}}",
+              "type": "string"
+            }
+          ]
         }
       },
       "event": [
@@ -501,8 +610,13 @@
         "header": [],
         "url": {
           "raw": "{{baseUrl}}/users/invalid",
-          "host": ["{{baseUrl}}"],
-          "path": ["users", "invalid"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "users",
+            "invalid"
+          ]
         }
       },
       "event": [
@@ -529,8 +643,13 @@
         ],
         "url": {
           "raw": "{{baseUrl}}/users/{{userId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["users", "{{userId}}"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "users",
+            "{{userId}}"
+          ]
         },
         "body": {
           "mode": "raw",
@@ -540,6 +659,16 @@
               "language": "json"
             }
           }
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{authToken}}",
+              "type": "string"
+            }
+          ]
         }
       },
       "event": [
@@ -566,8 +695,12 @@
         ],
         "url": {
           "raw": "{{baseUrl}}/tasks",
-          "host": ["{{baseUrl}}"],
-          "path": ["tasks"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tasks"
+          ]
         },
         "body": {
           "mode": "raw",
@@ -600,8 +733,12 @@
         "header": [],
         "url": {
           "raw": "{{baseUrl}}/tasks",
-          "host": ["{{baseUrl}}"],
-          "path": ["tasks"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tasks"
+          ]
         }
       },
       "event": [
@@ -623,8 +760,13 @@
         "header": [],
         "url": {
           "raw": "{{baseUrl}}/tasks/{{taskId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["tasks", "{{taskId}}"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tasks",
+            "{{taskId}}"
+          ]
         }
       },
       "event": [
@@ -651,8 +793,13 @@
         ],
         "url": {
           "raw": "{{baseUrl}}/tasks/{{taskId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["tasks", "{{taskId}}"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tasks",
+            "{{taskId}}"
+          ]
         },
         "body": {
           "mode": "raw",
@@ -689,8 +836,13 @@
         ],
         "url": {
           "raw": "{{baseUrl}}/tasks/{{taskId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["tasks", "{{taskId}}"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tasks",
+            "{{taskId}}"
+          ]
         },
         "body": {
           "mode": "raw",
@@ -726,8 +878,13 @@
         ],
         "url": {
           "raw": "{{baseUrl}}/tasks/{{taskId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["tasks", "{{taskId}}"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tasks",
+            "{{taskId}}"
+          ]
         },
         "body": {
           "mode": "raw",
@@ -763,8 +920,13 @@
         ],
         "url": {
           "raw": "{{baseUrl}}/tasks/{{taskId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["tasks", "{{taskId}}"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tasks",
+            "{{taskId}}"
+          ]
         },
         "body": {
           "mode": "raw",
@@ -795,8 +957,23 @@
         "header": [],
         "url": {
           "raw": "{{baseUrl}}/users/{{userId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["users", "{{userId}}"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "users",
+            "{{userId}}"
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{authToken}}",
+              "type": "string"
+            }
+          ]
         }
       },
       "event": [
@@ -818,8 +995,13 @@
         "header": [],
         "url": {
           "raw": "{{baseUrl}}/tasks/{{taskId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["tasks", "{{taskId}}"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tasks",
+            "{{taskId}}"
+          ]
         }
       },
       "event": [
@@ -841,8 +1023,13 @@
         "header": [],
         "url": {
           "raw": "{{baseUrl}}/tasks/{{taskId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["tasks", "{{taskId}}"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tasks",
+            "{{taskId}}"
+          ]
         }
       },
       "event": [
@@ -864,8 +1051,23 @@
         "header": [],
         "url": {
           "raw": "{{baseUrl}}/users/{{userId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["users", "{{userId}}"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "users",
+            "{{userId}}"
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{authToken}}",
+              "type": "string"
+            }
+          ]
         }
       },
       "event": [
@@ -887,8 +1089,13 @@
         "header": [],
         "url": {
           "raw": "{{baseUrl}}/employees/{{employeeId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["employees", "{{employeeId}}"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "employees",
+            "{{employeeId}}"
+          ]
         }
       },
       "event": [

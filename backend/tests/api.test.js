@@ -11,6 +11,8 @@ const User = require("../model/user");
 const Task = require("../model/task");
 let mongo;
 let userId;
+let authorization;
+process.env.JWT_SECRET = require("node:crypto").randomBytes(32).toString("hex");
 let taskId;
 const user = {
   fullName: "  Intern Student  ",
@@ -103,6 +105,7 @@ test("employee CRUD works with the Task 8 in-memory array", async () => {
 test("user creation hashes passwords, sanitizes strings and excludes password responses", async () => {
   const created = await request(app).post("/users").send(user).expect(201);
   userId = created.body._id;
+  authorization = "Bearer " + require("../config/jwt").sign({ id: userId });
   assert.equal(created.body.fullName, "Intern Student");
   assert.equal(created.body.email, "intern@example.com");
   assert.equal(created.body.password, undefined);
@@ -132,10 +135,12 @@ test("user input validation rejects missing fields, injection, XSS and privilege
     await request(app).post("/users").send(body).expect(400);
   await request(app)
     .put("/users/" + userId)
+    .set("Authorization", authorization)
     .send({ role: "Manager" })
     .expect(400);
   await request(app)
     .put("/users/" + userId)
+    .set("Authorization", authorization)
     .send({ $set: { fullName: "Injected" } })
     .expect(400);
   await request(app).get("/users/invalid").expect(400);
@@ -144,13 +149,16 @@ test("user input validation rejects missing fields, injection, XSS and privilege
     .expect(404);
   await request(app)
     .put("/users/" + notFoundId)
+    .set("Authorization", authorization)
     .send({ fullName: "Nobody Here" })
-    .expect(404);
+    .expect(403);
   await request(app)
     .delete("/users/" + notFoundId)
-    .expect(404);
+    .set("Authorization", authorization)
+    .expect(403);
   await request(app)
     .put("/users/" + userId)
+    .set("Authorization", authorization)
     .send({})
     .expect(400);
   await request(app)
@@ -163,6 +171,7 @@ test("user input validation rejects missing fields, injection, XSS and privilege
 test("updating a password hashes it again without exposing it", async () => {
   const updated = await request(app)
     .put("/users/" + userId)
+    .set("Authorization", authorization)
     .send({ fullName: "Updated Student", password: "ReplacementPass123" })
     .expect(200);
   assert.equal(updated.body.password, undefined);
@@ -202,6 +211,7 @@ test("task CRUD validates assignee and returns populated data without passwords"
   assert.equal(updated.body.priority, "High");
   await request(app)
     .delete("/users/" + userId)
+    .set("Authorization", authorization)
     .expect(409);
 });
 
@@ -266,6 +276,7 @@ test("task and user deletion remove records from MongoDB", async () => {
     .expect(404);
   await request(app)
     .delete("/users/" + userId)
+    .set("Authorization", authorization)
     .expect(200);
   assert.equal(await User.findById(userId), null);
   await request(app).get("/does-not-exist").expect(404);
