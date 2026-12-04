@@ -29,6 +29,7 @@ function createApp() {
   );
   app.use(["/api/employees", "/employees"], require("./routes/employeeRoutes"));
   app.use(["/api/users", "/users"], require("./routes/userRoutes"));
+  app.use("/api/ai", require("./routes/aiRoutes"));
   app.use("/api/auth", require("./routes/authRoutes"));
   app.use(["/api/tasks", "/tasks"], require("./routes/taskRoutes"));
   app.use(notFound);
