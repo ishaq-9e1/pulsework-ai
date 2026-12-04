@@ -1,6 +1,7 @@
 import { NavLink, Link } from "react-router-dom";
 import { useEffect, useRef } from "react";
 import {
+  MessageSquare,
   LayoutDashboard,
   CheckSquare,
   FolderKanban,
@@ -16,6 +17,7 @@ function SideBar({ open = false, onNavigate, profile = {} }) {
     ["/dashboard", "Dashboard", LayoutDashboard],
     ["/tasks", "My Tasks", CheckSquare],
     ["/projects", "Projects", FolderKanban],
+    ["/chat", "AI Chat", MessageSquare],
     ["/team", "Team Members", Users],
   ];
   useEffect(() => {

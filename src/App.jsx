@@ -12,6 +12,7 @@ const TaskDetails = lazy(() => import("../pages/taskDetails"));
 const Projects = lazy(() => import("../pages/projects"));
 const Team = lazy(() => import("../pages/team"));
 const Employees = lazy(() => import("../pages/employees"));
+const Chat = lazy(() => import("../pages/chat"));
 const Settings = lazy(() => import("../pages/settings"));
 const NotFound = lazy(() => import("../pages/notFound"));
 function App() {
@@ -40,6 +41,7 @@ function App() {
             <Route path="/projects" element={<Projects />} />
             <Route path="/team" element={<Team />} />
             <Route path="/employees" element={<Employees />} />
+            <Route path="/chat" element={<Chat />} />
             <Route path="/settings" element={<Settings />} />
           </Route>
           <Route path="*" element={<NotFound />} />

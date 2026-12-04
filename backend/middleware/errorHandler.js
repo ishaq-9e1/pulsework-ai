@@ -23,6 +23,6 @@ function errorHandler(error, req, res, next) {
   if (status >= 500 && process.env.NODE_ENV !== "test") console.error(error);
   return res
     .status(status)
-    .json({ error: status >= 500 ? "Internal server error" : error.message });
+    .json({ error: status >= 500 && !error.expose ? "Internal server error" : error.message });
 }
 module.exports = { notFound, errorHandler };

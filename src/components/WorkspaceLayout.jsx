@@ -20,6 +20,7 @@ export default function WorkspaceLayout() {
         "/projects": "Projects",
         "/team": "Team members",
         "/employees": "Employees",
+        "/chat": "AI Chat",
         "/settings": "Settings",
       }[pathname] || "Workspace";
   useEffect(() => {

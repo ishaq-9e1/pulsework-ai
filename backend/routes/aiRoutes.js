@@ -1,9 +1,9 @@
 const router = require("express").Router();
-const { z } = require("zod");
 const { authenticate } = require("../middleware/auth");
 const { validate } = require("../middleware/validate");
+const { aiRateLimit } = require("../middleware/aiRateLimit");
+const { aiInput } = require("../validation/aiSchema");
 const controller = require("../controllers/aiController");
 
-const input = z.object({ prompt: z.string().trim().min(1).max(4000) }).strict();
-router.post("/generate", authenticate, validate(input), controller.generate);
+router.post("/generate", authenticate, aiRateLimit, validate(aiInput), controller.generate);
 module.exports = router;
