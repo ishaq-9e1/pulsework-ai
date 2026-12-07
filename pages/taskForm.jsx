@@ -1,3 +1,5 @@
+import TaskSummarizer from "../src/components/TaskSummarizer";
+import { useProfile } from "../src/services/useProfile";
 import { useWorkspaceTasks } from "../src/services/useWorkspaceTasks";
 import { Textarea } from "../src/components/ui/Textarea";
 import { NativeSelect } from "../src/components/ui/NativeSelect";
@@ -8,21 +10,20 @@ import {
   useParams,
   useSearchParams,
 } from "react-router-dom";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { taskSchema } from "../src/lib/taskSchema";
-import {
-  projects,
-} from "../src/services/taskService";
 import { Card } from "../src/components/ui/Card";
 import { Input } from "../src/components/ui/Input";
 import { Label } from "../src/components/ui/Label";
 import { Button } from "../src/components/ui/Button";
 import NotFound from "./notFound";
 export default function TaskForm() {
+  const profile = useProfile();
   const { id } = useParams();
   const [params] = useSearchParams();
   const store = useWorkspaceTasks();
+  if (profile.role === "Employee") return <p role="alert">You can update your assigned task status from My Tasks.</p>;
   if (store.loading) return <p role="status">Loading assignees...</p>;
   if (store.loadError) return <p role="alert">{store.loadError}</p>;
   return (
@@ -30,31 +31,38 @@ export default function TaskForm() {
   );
 }
 function TaskEditor({ id, projectId, store }) {
+  const profile = useProfile();
   const existing = store.tasks.find(task => task.id === id);
   const navigate = useNavigate();
   const [saveError, setSaveError] = useState("");
   const {
     register,
+    control,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(taskSchema),
     defaultValues: existing || {
+      manager: "",
       title: "",
       description: "",
       assignedTo: "",
       priority: "Medium",
       dueDate: "",
       status: "Pending",
-      projectId: projects.some((item) => item.id === projectId)
-        ? projectId
-        : "workspace",
+      project: store.projects.some(item => item.id === projectId) ? projectId : "",
+      projectId: "workspace",
     },
   });
+  const description = useWatch({ control, name: "description" });
+  const selectedProject = useWatch({ control, name: "project" });
+  const project = store.projects.find(item => item.id === selectedProject);
+  const projectUsers = project ? new Set([project.manager?._id, ...project.teams.flatMap(team => team.members)].map(String)) : null;
+  const assignees = store.users.filter(user => !projectUsers || projectUsers.has(user.id));
   if (id && !existing) return <NotFound />;
   async function onSubmit(data) {
     try {
-      console.log("Submitted task:", data);
+
       const task = await store.saveTask(data, id);
       navigate("/tasks/" + task.id, {
         state: {
@@ -63,10 +71,8 @@ function TaskEditor({ id, projectId, store }) {
             : "Task created successfully.",
         },
       });
-    } catch {
-      setSaveError(
-        "Unable to save this task. Check the backend connection and assigned user.",
-      );
+    } catch (error) {
+      setSaveError(error.response?.data?.error || "Unable to save this task. Please retry.");
     }
   }
   const error = (field) =>
@@ -122,6 +128,7 @@ function TaskEditor({ id, projectId, store }) {
               {...accessibility("description")}
             />
             {error("description")}
+            <TaskSummarizer description={description} />
           </div>
           <div className="form-grid grid gap-5 md:grid-cols-2">
             <div className="form-field">
@@ -132,7 +139,7 @@ function TaskEditor({ id, projectId, store }) {
                 {...accessibility("assignedTo")}
               >
                 <option value="">Select an employee</option>
-                {store.users.map((member) => (
+                {assignees.map((member) => (
                   <option key={member.id} value={member.id}>
                     {member.name}
                   </option>
@@ -171,27 +178,36 @@ function TaskEditor({ id, projectId, store }) {
                 {...register("status")}
                 {...accessibility("status")}
               >
-                {["Pending", "In Progress", "Completed"].map((value) => (
+                {["Pending", "In Progress", "In Review", "Completed"].map((value) => (
                   <option key={value}>{value}</option>
                 ))}
               </NativeSelect>
               {error("status")}
             </div>
           </div>
+          {profile.role === "Admin" && !selectedProject && <div className="form-field">
+            <Label htmlFor="manager">Task Manager</Label>
+            <NativeSelect id="manager" {...register("manager")}>
+              <option value="">Unassigned</option>
+              {store.users.filter(user => user.role === "Manager").map(user =>
+                <option key={user.id} value={user.id}>{user.name}</option>)}
+            </NativeSelect>
+          </div>}
           <div className="form-field">
-            <Label htmlFor="projectId">Project</Label>
+            <Label htmlFor="project">Project</Label>
             <NativeSelect
-              id="projectId"
-              {...register("projectId")}
-              {...accessibility("projectId")}
+              id="project"
+              {...register("project")}
+              {...accessibility("project")}
             >
-              {projects.map((project) => (
+              <option value="">No project</option>
+              {store.projects.map((project) => (
                 <option key={project.id} value={project.id}>
                   {project.name}
                 </option>
               ))}
             </NativeSelect>
-            {error("projectId")}
+            {error("project")}
           </div>
           <div className="form-actions">
             <Button variant="outline" asChild>

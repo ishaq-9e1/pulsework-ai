@@ -18,7 +18,7 @@ function SideBar({ open = false, onNavigate, profile = {} }) {
     ["/tasks", "My Tasks", CheckSquare],
     ["/projects", "Projects", FolderKanban],
     ["/chat", "AI Chat", MessageSquare],
-    ["/team", "Team Members", Users],
+    ["/team", "Teams", Users],
   ];
   useEffect(() => {
     if (!open) return;
@@ -85,10 +85,11 @@ function SideBar({ open = false, onNavigate, profile = {} }) {
       </nav>
       <p className="menu-title">MANAGEMENT</p>
       <nav aria-label="Management">
-        <NavLink to="/employees" onClick={onNavigate}>
+        {["Admin", "Manager"].includes(profile.role) && <NavLink to="/employees" onClick={onNavigate}>
           <Users size={18} />
           Employees
-        </NavLink>
+        </NavLink>}
+        {profile.role === "Admin" && <NavLink to="/users" onClick={onNavigate}><Users size={18} />Users</NavLink>}
         <NavLink to="/settings" onClick={onNavigate}>
           <Settings size={18} />
           Settings

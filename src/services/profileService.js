@@ -13,6 +13,8 @@ export function saveProfile(profile) {
   sessionStorage.setItem(
     KEY,
     JSON.stringify({
+      _id: profile._id || getProfile()._id || "",
+      role: profile.role || getProfile().role || "Employee",
       fullName: profile.fullName || "",
       email: profile.email || "",
     }),
@@ -21,17 +23,21 @@ export function saveProfile(profile) {
 }
 export async function signIn(email, password) {
   const { data } = await api.post("/auth/login", { email, password });
-  sessionStorage.setItem("pulseworks.token", data.token);
+  sessionStorage.removeItem("pulseworks.token");
   saveProfile(data.user);
 }
 export function profileAuth() {
-  const token = sessionStorage.getItem("pulseworks.token");
-  return token ? { headers: { Authorization: "Bearer " + token } } : null;
+  return getProfile()._id ? {} : null;
 }
 export function clearProfile() {
   sessionStorage.removeItem(KEY);
   sessionStorage.removeItem("pulseworks.token");
   window.dispatchEvent(new Event("pulseworks:profile"));
+}
+export async function signOut() {
+  try { await api.post("/auth/logout"); }
+  catch (error) { if (error.response?.status !== 401) throw error; }
+  clearProfile();
 }
 export function initials(name = "") {
   return (

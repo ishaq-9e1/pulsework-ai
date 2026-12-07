@@ -1,5 +1,7 @@
 import { z } from "zod";
 export const taskSchema = z.object({
+  project: z.string().optional(),
+  manager: z.string().optional(),
   title: z
     .string()
     .trim()
@@ -24,7 +26,7 @@ export const taskSchema = z.object({
         date.toISOString().slice(0, 10) === value
       );
     }, "Please choose a valid due date."),
-  status: z.enum(["Pending", "In Progress", "Completed"], {
+  status: z.enum(["Pending", "In Progress", "In Review", "Completed"], {
     error: "Please select a task status.",
   }),
   projectId: z.enum(["workspace", "experience"]),

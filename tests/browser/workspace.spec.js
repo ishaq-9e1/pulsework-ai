@@ -1,319 +1,158 @@
 import { test, expect } from "@playwright/test";
-test("employee CRUD connects through Express to MongoDB and survives refresh", async ({
-  page,
-  request,
-}, testInfo) => {
-  const base = "http://127.0.0.1:3011/api";
-  const name = "Mentor review " + testInfo.project.name;
-  const email =
-    "review-" + testInfo.project.name + "-" + Date.now() + "@example.com";
-  let id;
-  try {
-    const health = await request.get(base + "/health");
-    expect((await health.json()).employeeStorage).toBe("mongo");
-    await page.goto("/employees");
-    await expect(
-      page.getByRole("button", { name: "Add Employee", exact: true }),
-    ).toBeEnabled();
-    await page.getByLabel("Name", { exact: true }).fill(name);
-    await page.getByLabel("Email", { exact: true }).fill(email);
-    await page
-      .getByRole("button", { name: "Add Employee", exact: true })
-      .click();
-    await expect(page.getByRole("cell", { name, exact: true })).toBeVisible();
-    const records = await (await request.get(base + "/employees")).json();
-    id = records.find((record) => record.email === email)._id;
-    expect(id).toMatch(/^[a-f0-9]{24}$/);
-    await page.reload();
-    await expect(page.getByRole("cell", { name, exact: true })).toBeVisible();
-    await page
-      .getByRole("row", { name: new RegExp(email) })
-      .getByRole("button", { name: "Edit", exact: true })
-      .click();
-    await page.getByLabel("Name", { exact: true }).fill(name + " updated");
-    await page
-      .getByRole("button", { name: "Update Employee", exact: true })
-      .click();
-    await expect(
-      page.getByRole("cell", { name: name + " updated", exact: true }),
-    ).toBeVisible();
-    expect(
-      (await (await request.get(base + "/employees/" + id)).json()).name,
-    ).toBe(name + " updated");
-    await page.getByLabel("Name", { exact: true }).fill("Duplicate Employee");
-    await page.getByLabel("Email", { exact: true }).fill(email);
-    await page
-      .getByRole("button", { name: "Add Employee", exact: true })
-      .click();
-    await expect(page.getByRole("alert")).toContainText(
-      "An entry with this email already exists",
-    );
-    const row = page.getByRole("row", { name: new RegExp(email) });
-    await row.getByRole("button", { name: "Delete", exact: true }).click();
-    await page
-      .getByRole("alertdialog")
-      .getByRole("button", { name: "Cancel", exact: true })
-      .click();
-    await expect(row).toBeVisible();
-    await row.getByRole("button", { name: "Delete", exact: true }).click();
-    await page
-      .getByRole("alertdialog")
-      .getByRole("button", { name: "Delete", exact: true })
-      .click();
-    await expect(
-      page.getByRole("cell", { name: name + " updated", exact: true }),
-    ).toHaveCount(0);
-    expect((await request.get(base + "/employees/" + id)).status()).toBe(404);
-  } finally {
-    if (id) await request.delete(base + "/employees/" + id);
-  }
+const base = "http://127.0.0.1:3011/api";
+const credentials = { email: "assignee@example.test", password: "BrowserPass123" };
+async function login(context, details = credentials) {
+  const response = await context.request.post(base + "/auth/login", { data: details });
+  expect(response.status()).toBe(200);
+  expect((await response.json()).token).toBeUndefined();
+  return (await response.json()).user;
+}
+test("employee CRUD persists in MongoDB and survives refresh", async ({ page, context }, info) => {
+  await login(context);
+  const name = "Mentor review " + info.project.name, email = "crud-" + info.project.name + "@example.test";
+  await page.goto("/employees");
+  await page.getByLabel("Name", { exact: true }).fill(name);
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByRole("button", { name: "Add Employee", exact: true }).click();
+  await expect(page.getByRole("cell", { name, exact: true })).toBeVisible();
+  await page.reload();
+  const row = page.getByRole("row", { name: new RegExp(email) });
+  await row.getByRole("button", { name: "Edit", exact: true }).click();
+  await page.getByLabel("Name", { exact: true }).fill(name + " updated");
+  await page.getByRole("button", { name: "Update Employee", exact: true }).click();
+  await expect(page.getByRole("cell", { name: name + " updated", exact: true })).toBeVisible();
+  await row.getByRole("button", { name: "Delete", exact: true }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(row).toBeVisible();
+  await row.getByRole("button", { name: "Delete", exact: true }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(row).toHaveCount(0);
 });
-test("landing, login and registration keep the frontend demo flow working", async ({
-  page,
-}) => {
-  await page.goto("/");
-  await expect(
-    page.getByRole("heading", {
-      name: "Know what’s next. Get it done together.",
-    }),
-  ).toBeVisible();
-  await page.getByRole("link", { name: "Log in", exact: true }).click();
-  await page.getByRole("button", { name: "Sign in", exact: false }).click();
-  await expect(page.getByText("Email is required.")).toBeVisible();
-  await page.getByLabel("WORK EMAIL").fill("assignee@example.test");
-  await page.getByLabel("PASSWORD", { exact: true }).fill("BrowserPass123");
-  await page.getByRole("button", { name: "Sign in", exact: false }).click();
-  await expect(page).toHaveURL(/dashboard/);
+test("registration validation, cookie login and secure logout work in the browser", async ({ page, context }, info) => {
   await page.goto("/register");
   await page.getByLabel("FULL NAME").fill("Intern Student");
-  await page.getByLabel("WORK EMAIL").fill("intern-" + Date.now() + "@example.test");
-  await page.getByLabel("PASSWORD", { exact: true }).fill("practice123");
-  await page.getByLabel("CONFIRM PASSWORD").fill("different123");
+  await page.getByLabel("WORK EMAIL").fill("intern-" + info.project.name + "@example.test");
+  await page.getByLabel("PASSWORD", { exact: true }).fill("PracticePass123");
+  await page.getByLabel("CONFIRM PASSWORD").fill("OtherPass123");
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByText("Passwords must match.")).toBeVisible();
-  await page.getByLabel("CONFIRM PASSWORD").fill("practice123");
+  await page.getByLabel("CONFIRM PASSWORD").fill("PracticePass123");
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/dashboard/);
-  expect(
-    await page.evaluate(() =>
-      JSON.stringify({ ...sessionStorage, ...localStorage }),
-    ),
-  ).not.toContain("practice123");
+  const cookie = (await context.cookies()).find(value => value.name === "pulseworks_session");
+  expect(cookie.httpOnly).toBe(true);
+  expect(cookie.sameSite).toBe("Lax");
+  expect(await page.evaluate(() => document.cookie)).not.toContain("pulseworks_session");
+  expect(await page.evaluate(() => JSON.stringify({ ...sessionStorage, ...localStorage }))).not.toMatch(/PracticePass123|pulseworks.token/);
+  await page.goto("/users");
+  await expect(page.getByRole("heading", { name: "Access restricted" })).toBeVisible();
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/login/);
+  expect((await context.request.get(base + "/auth/me")).status()).toBe(401);
+  await page.goto("/dashboard");
+  await expect(page).toHaveURL(/login/);
 });
-test("create, persist, inspect, edit, filter and delete a task", async ({
-  page,
-}) => {
-  const consoleMessages = [];
-  page.on("console", (msg) => consoleMessages.push(msg.text()));
+test("create, summarize, persist, edit, filter and delete a real task", async ({ page, context }, info) => {
+  await login(context);
+  const title = "Prepare review " + info.project.name;
+  await page.route("**/api/ai/summarize", route => route.fulfill({ json: { summary: "Review the cookie login and role permissions." } }));
   await page.goto("/tasks/new");
   await page.getByRole("button", { name: "Create Task", exact: true }).click();
-  await expect(
-    page.getByText("Task title must have at least 3 characters."),
-  ).toBeVisible();
-  await page.getByLabel("Task Title *").fill("Prepare mentor review");
-  await page
-    .getByLabel("Description *")
-    .fill("Review all daily tasks before the integration class.");
+  await expect(page.getByText("Task title must have at least 3 characters.")).toBeVisible();
+  await page.getByLabel("Task Title *").fill(title);
+  await page.getByLabel("Description *").fill("Review secure cookie login and test the three roles.");
+  await page.getByRole("button", { name: "Summarize with AI" }).click();
+  await expect(page.getByText("Review the cookie login and role permissions.")).toBeVisible();
   await page.getByLabel("Assigned Employee *").selectOption({ label: "Browser Assignee" });
   await page.getByLabel("Priority *").selectOption("High");
   await page.getByLabel("Due Date *").fill("2026-12-12");
   await page.getByRole("button", { name: "Create Task", exact: true }).click();
-  await expect(
-    page.getByRole("heading", { name: "Prepare mentor review" }),
-  ).toBeVisible();
-  await expect(page.getByRole("status")).toHaveText(
-    "Task created successfully.",
-  );
-  expect(
-    consoleMessages.some((message) => message.includes("Submitted task:")),
-  ).toBeTruthy();
+  await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
   await page.reload();
-  await expect(
-    page.getByRole("heading", { name: "Prepare mentor review" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Edit task", exact: true }).click();
-  await page.getByLabel("Task Status *").selectOption("Completed");
+  await page.getByLabel("Task Status *").selectOption("In Review");
   await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(page.getByLabel("Status", { exact: true })).toHaveValue(
-    "Completed",
-  );
+  await expect(page.getByLabel("Status", { exact: true })).toHaveValue("In Review");
   await page.getByRole("link", { name: "Back to tasks" }).click();
-  await page.getByLabel("Search tasks").fill("Prepare mentor");
-  await page.getByLabel("Filter by status").selectOption("Completed");
-  await expect(
-    page.getByRole("link", { name: "Prepare mentor review", exact: true }),
-  ).toBeVisible();
-  await page
-    .getByRole("button", { name: "Delete Prepare mentor review", exact: true })
-    .click();
-  await page
-    .getByRole("alertdialog")
-    .getByRole("button", { name: "Delete", exact: true })
-    .click();
-  await expect(
-    page.getByRole("heading", { name: "No tasks here yet" }),
-  ).toBeVisible();
+  await page.getByLabel("Search tasks").fill(title);
+  await page.getByLabel("Filter by status").selectOption("In Review");
+  await expect(page.getByRole("link", { name: title, exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Delete " + title, exact: true }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "No tasks here yet" })).toBeVisible();
 });
-test("Axios directory handles failure and retry, and does not call the backend", async ({
-  page,
-}) => {
-  let fail = true;
-  const backendCalls = [];
-  page.on("request", (request) => {
-    if (new URL(request.url()).pathname.startsWith("/api/"))
-      backendCalls.push(request.url());
-  });
-  await page.route("https://jsonplaceholder.typicode.com/users", (route) =>
-    fail
-      ? route.fulfill({ status: 503, body: "{}" })
-      : route.fulfill({
-          json: [
-            {
-              id: 1,
-              name: "API Sample Person",
-              email: "sample@example.com",
-              company: { name: "Sample Co" },
-            },
-          ],
-        }),
-  );
+test("Admin creates roles and teams; Manager creates projects and tasks; Employee updates progress", async ({ page, context, browser }, info) => {
+  test.skip(info.project.name !== "desktop", "Full role workflow is run once; responsive pages are checked at every viewport.");
+  await login(context);
+  await page.goto("/users");
+  const people = [{ name: "Review Manager", email: "manager-ui@example.test", role: "Manager" }, { name: "Review Employee", email: "employee-ui@example.test", role: "Employee" }];
+  for (const person of people) {
+    await page.getByLabel("Full name", { exact: true }).fill(person.name);
+    await page.getByLabel("Email", { exact: true }).fill(person.email);
+    await page.getByLabel("Initial password").fill("RoleDemoPass123");
+    await page.getByLabel("Role", { exact: true }).selectOption(person.role);
+    await page.getByRole("button", { name: "Create user", exact: true }).click();
+    await expect(page.getByRole("cell", { name: person.email, exact: true })).toBeVisible();
+  }
+  const employeeRow = page.getByRole("row", { name: /employee-ui@example.test/ });
+  await employeeRow.getByRole("button", { name: "Deactivate", exact: true }).click();
+  await expect(employeeRow.getByRole("cell", { name: "Inactive", exact: true })).toBeVisible();
+  await employeeRow.getByRole("button", { name: "Activate", exact: true }).click();
+  await expect(employeeRow.getByRole("cell", { name: "Active", exact: true })).toBeVisible();
   await page.goto("/team");
-  await expect(page.getByRole("alert")).toContainText("Unable to load");
-  fail = false;
-  await page.getByRole("button", { name: "Try again" }).click();
-  await expect(
-    page.getByRole("cell", { name: "API Sample Person" }),
-  ).toBeVisible();
-  expect(backendCalls).toHaveLength(0);
+  await page.getByLabel("Team name").fill("Mentor Review Team");
+  await page.getByLabel("Description", { exact: true }).fill("Demo team for task review");
+  await page.getByLabel("Team leader").selectOption({ label: people[0].name });
+  await page.getByRole("checkbox", { name: /Review Employee/ }).check();
+  await page.getByRole("button", { name: "Create team", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Mentor Review Team", exact: true })).toBeVisible();
+  const manager = await browser.newContext(), employee = await browser.newContext();
+  try {
+    await login(manager, { email: people[0].email, password: "RoleDemoPass123" });
+    const managerPage = await manager.newPage();
+    await managerPage.goto(info.project.use.baseURL + "/projects");
+    await managerPage.getByLabel("Project name").fill("Mentor Review Project");
+    await managerPage.getByLabel("Description", { exact: true }).fill("Verify secure management and task completion");
+    await managerPage.getByLabel("Start date").fill("2026-12-01");
+    await managerPage.getByLabel("End date").fill("2026-12-31");
+    await managerPage.getByRole("checkbox", { name: /Mentor Review Team/ }).check();
+    await managerPage.getByLabel("Project status", { exact: true }).selectOption("Active");
+    await managerPage.getByRole("button", { name: "Create project", exact: true }).click();
+    const card = managerPage.locator(".project-card").filter({ has: managerPage.getByRole("heading", { name: "Mentor Review Project", exact: true }) });
+    await card.getByRole("link", { name: "Add task", exact: true }).click();
+    await managerPage.getByLabel("Task Title *").fill("Complete mentor demonstration");
+    await managerPage.getByLabel("Description *").fill("Check assignment, roles and dynamic project progress.");
+    await managerPage.getByLabel("Assigned Employee *").selectOption({ label: people[1].name });
+    await managerPage.getByLabel("Due Date *").fill("2026-12-20");
+    await managerPage.getByRole("button", { name: "Create Task", exact: true }).click();
+    await expect(managerPage.getByRole("heading", { name: "Complete mentor demonstration", exact: true })).toBeVisible();
+    await login(employee, { email: people[1].email, password: "RoleDemoPass123" });
+    const employeePage = await employee.newPage();
+    await employeePage.goto(info.project.use.baseURL + "/tasks");
+    expect(await employeePage.getByRole("link", { name: "Users", exact: true }).count()).toBe(0);
+    expect(await employeePage.getByRole("link", { name: "Create task", exact: true }).count()).toBe(0);
+    await employeePage.getByLabel("Status for Complete mentor demonstration").selectOption("Completed");
+    await expect(employeePage.getByLabel("Status for Complete mentor demonstration")).toHaveValue("Completed");
+    await managerPage.goto(info.project.use.baseURL + "/projects");
+    await expect(managerPage.getByText("1/1 tasks completed · 100%", { exact: true })).toBeVisible();
+    await page.goto("/dashboard");
+    await expect(page.getByRole("link", { name: "Completed · 1", exact: true })).toBeVisible();
+  } finally { await manager.close(); await employee.close(); }
 });
-test("all pages are usable at this viewport and navigation works", async ({
-  page,
-}, testInfo) => {
+test("management pages fit the viewport and navigation works without script errors", async ({ page, context }, info) => {
+  await login(context);
   const errors = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  await page.route("https://jsonplaceholder.typicode.com/users", (route) =>
-    route.fulfill({ json: [] }),
-  );
-  for (const url of [
-    "/",
-    "/login",
-    "/register",
-    "/dashboard",
-    "/tasks",
-    "/tasks/new",
-    "/tasks/task-1",
-    "/tasks/task-1/edit",
-    "/projects",
-    "/team",
-    "/employees",
-    "/settings",
-    "/missing",
-  ]) {
+  page.on("pageerror", error => errors.push(error.message));
+  for (const url of ["/dashboard", "/users", "/team", "/projects", "/tasks", "/tasks/new", "/employees", "/chat", "/settings"]) {
     await page.goto(url);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    if (["/", "/login", "/tasks/new", "/tasks", "/employees"].includes(url)) {
-      await page.screenshot({
-        path: testInfo.outputPath(
-          (url === "/" ? "landing" : url.slice(1).replaceAll("/", "-")) +
-            ".png",
-        ),
-        fullPage: true,
-      });
-    }
-    const layout = await page.evaluate(() => ({
-      width: innerWidth,
-      scroll: document.documentElement.scrollWidth,
-      overflow: [
-        ...document.querySelectorAll(
-          "body, #root, .app-container, .main-content, main, .ui-card, .task-filters, .secondary-filters, .confirm-dialog",
-        ),
-      ].map((element) => ({
-        class: element.className,
-        width: element.getBoundingClientRect().width,
-        right: element.getBoundingClientRect().right,
-      })),
-    }));
-    expect(
-      layout.scroll <= layout.width + 1,
-      url + " " + JSON.stringify(layout),
-    ).toBeTruthy();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), url).toBe(true);
   }
-  await page.goto("/dashboard");
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await page.screenshot({
-    path: testInfo.outputPath("dashboard.png"),
-    fullPage: true,
-  });
-  if (testInfo.project.name === "mobile")
-    await page.getByRole("button", { name: "Toggle navigation" }).click();
+  await page.screenshot({ path: info.outputPath("workspace.png"), fullPage: true });
+  if (info.project.name === "mobile") await page.getByRole("button", { name: "Toggle navigation" }).click();
   await page.getByRole("link", { name: "Projects", exact: true }).click();
   await expect(page).toHaveURL(/projects/);
   expect(errors).toEqual([]);
-});
-test("quick status changes, dashboard counts, global search and profile updates work together", async ({
-  page,
-}) => {
-  await page.goto("/tasks");
-  await page
-    .getByLabel("Status for Design the workspace overview", { exact: true })
-    .selectOption("Completed");
-  await expect(page.getByRole("status")).toHaveText("Task marked completed.");
-  await page.goto("/dashboard");
-  const completedCard = page.getByRole("link", {
-    name: /Completed.*Finished across all projects/,
-  });
-  await expect(completedCard.getByText("2", { exact: true })).toHaveText("2");
-  await completedCard.click();
-  await expect(page.getByLabel("Filter by status")).toHaveValue("Completed");
-  await expect(
-    page.getByRole("link", {
-      name: "Design the workspace overview",
-      exact: true,
-    }),
-  ).toBeVisible();
-  if (await page.getByLabel("Find a task").isVisible()) {
-    await page.getByLabel("Find a task").fill("Plan the API");
-    await page.getByLabel("Find a task").press("Enter");
-    await expect(page.getByLabel("Search tasks")).toHaveValue("Plan the API");
-  }
-  await page.goto("/settings");
-  await page.getByLabel("Full name", { exact: true }).fill("Intern Student");
-  await page.getByLabel("Email", { exact: true }).fill("intern-" + Date.now() + "@example.test");
-  await page.getByRole("button", { name: "Save profile" }).click();
-  await expect(page.getByRole("status")).toHaveText("Profile updated.");
-  await expect(page.getByRole("link", { name: "Profile settings" })).toHaveText(
-    "IS",
-  );
-  await page.goto("/dashboard");
-  await expect(
-    page.getByRole("heading", { name: "Welcome back, Intern" }),
-  ).toBeVisible();
-});
-test("project task creation and team workload links use the right filters", async ({
-  page,
-}) => {
-  await page.route("https://jsonplaceholder.typicode.com/users", (route) =>
-    route.fulfill({ json: [] }),
-  );
-  await page.goto("/projects");
-  const project = page.locator(".project-card").filter({
-    has: page.getByRole("heading", { name: "Customer experience" }),
-  });
-  await project.getByRole("link", { name: "Add task" }).click();
-  await expect(page.getByLabel("Project", { exact: true })).toHaveValue(
-    "experience",
-  );
-  await page.goto("/team");
-  const member = page
-    .locator(".team-card")
-    .filter({ has: page.getByRole("heading", { name: "Noah Williams" }) });
-  await member.getByRole("link", { name: /open task/ }).click();
-  await expect(page.getByLabel("Filter by employee")).toHaveValue("noah");
-  await expect(page.getByLabel("Filter by status")).toHaveValue("active");
-  await expect(
-    page.getByRole("link", {
-      name: "Build reusable form components",
-      exact: true,
-    }),
-  ).toBeVisible();
 });

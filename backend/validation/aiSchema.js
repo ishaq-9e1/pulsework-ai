@@ -26,4 +26,5 @@ const aiInput = z.object({
   .refine(data => Buffer.byteLength(JSON.stringify(data.history)) <= 10000, "Chat context is too large")
   .refine(data => data.history.length % 2 === 0 && data.history.every((item, index) =>
     item.role === (index % 2 === 0 ? "user" : "model")), "Invalid chat history");
-module.exports = { aiInput };
+const summaryInput = z.object({ description: text(12000) }).strict();
+module.exports = { aiInput, summaryInput };

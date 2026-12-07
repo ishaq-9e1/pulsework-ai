@@ -2,7 +2,7 @@
   "info": {
     "name": "PulseWorks Daily Tasks",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Separate backend practice. Run in order against a test database. IDs are saved automatically and final requests clean up records."
+    "description": "Run in order against a test database. Set adminEmail and adminPassword to an existing Admin account before running. Temporary records are removed at the end."
   },
   "variable": [
     {
@@ -28,9 +28,55 @@
     {
       "key": "testEmail",
       "value": ""
+    },
+    {
+      "key": "adminEmail",
+      "value": ""
+    },
+    {
+      "key": "adminPassword",
+      "value": ""
     }
   ],
   "item": [
+    {
+      "name": "Log in as Admin",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/login",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Admin account\", () => pm.expect(pm.response.json().user.role).to.eql(\"Admin\"));",
+              "const token = decodeURIComponent(pm.response.headers.get(\"Set-Cookie\").match(/pulseworks_session=([^;]+)/)[1]);\npm.collectionVariables.set(\"adminToken\", token);"
+            ]
+          }
+        }
+      ]
+    },
     {
       "name": "01 Health and Helmet",
       "request": {
@@ -364,7 +410,7 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));",
-              "pm.collectionVariables.set(\"authToken\", pm.response.json().token);"
+              "const token = decodeURIComponent(pm.response.headers.get(\"Set-Cookie\").match(/pulseworks_session=([^;]+)/)[1]);\npm.collectionVariables.set(\"authToken\", token);"
             ]
           }
         }
@@ -1122,5 +1168,15 @@
         ]
       }
     }
-  ]
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{adminToken}}",
+        "type": "string"
+      }
+    ]
+  }
 }

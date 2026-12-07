@@ -1,149 +1,84 @@
-import { useWorkspaceTasks } from "../src/services/useWorkspaceTasks";
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-} from "../src/components/ui/Table";
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import axios from "axios";
-import { Mail, RefreshCw } from "lucide-react";
-
-import { fetchMockEmployees } from "../src/services/mockApi";
+import { useCallback, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { zodResolver } from "@hookform/resolvers/zod";
+import api from "../config/api";
+import { useProfile } from "../src/services/useProfile";
+import { useLiveQuery } from "../src/services/useLiveQuery";
+import MemberPicker from "../src/components/MemberPicker";
 import { Card } from "../src/components/ui/Card";
+import { Input } from "../src/components/ui/Input";
+import { Textarea } from "../src/components/ui/Textarea";
+import { Label } from "../src/components/ui/Label";
+import { NativeSelect } from "../src/components/ui/NativeSelect";
 import { Button } from "../src/components/ui/Button";
+import Pagination from "../src/components/ui/Pagination";
+import ConfirmDialog from "../src/components/ui/ConfirmDialog";
+
+const schema = z.object({
+  name: z.string().trim().min(2, "Enter a team name.").max(100),
+  description: z.string().trim().max(2000),
+  leader: z.string().min(1, "Choose a team leader."),
+  members: z.array(z.string()),
+});
+async function loadPeople(signal) { return (await api.get("/users/assignees", { signal })).data; }
 export default function Team() {
-  const [employees, setEmployees] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [attempt, setAttempt] = useState(0);
-  const { tasks, members: teamMembers } = useWorkspaceTasks();
-  useEffect(() => {
-    const controller = new AbortController();
-    fetchMockEmployees(controller.signal)
-      .then((data) => {
-        setEmployees(data);
-        setError("");
-      })
-      .catch((err) => {
-        if (!axios.isCancel(err))
-          setError(
-            "Unable to load the employee directory. Check your connection and try again.",
-          );
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => controller.abort();
-  }, [attempt]);
-  function reload() {
-    setLoading(true);
-    setError("");
-    setAttempt(attempt + 1);
+  const profile = useProfile(), admin = profile.role === "Admin";
+  const [params, setParams] = useSearchParams();
+  const [editing, setEditing] = useState(null), [pendingDelete, setPendingDelete] = useState(null);
+  const [busy, setBusy] = useState(false), [error, setError] = useState(""), [notice, setNotice] = useState("");
+  const encoded = new URLSearchParams({ page: params.get("page") || "1", limit: "10", search: params.get("q") || "" }).toString();
+  const load = useCallback(async signal => (await api.get("/teams?" + encoded, { signal })).data, [encoded]);
+  const records = useLiveQuery(load), people = useLiveQuery(loadPeople);
+  const { register, handleSubmit, reset, formState: { errors } } = useForm({
+    resolver: zodResolver(schema), defaultValues: { name: "", description: "", leader: "", members: [] },
+  });
+  function filter(key, value) {
+    const next = new URLSearchParams(params); if (value) next.set(key, value); else next.delete(key);
+    if (key !== "page") next.delete("page"); setParams(next, { replace: true });
   }
-  return (
-    <>
-      <div className="page-heading">
-        <div>
-          <p className="page-kicker">WORKSPACE</p>
-          <h1>Team Members</h1>
-          <p>See who’s on the team and the work assigned to them.</p>
-        </div>
-        <span className="result-summary">
-          {teamMembers.length} team members
-        </span>
-      </div>
-      <div className="team-grid grid gap-5 md:grid-cols-3">
-        {teamMembers.map((member) => {
-          const open = tasks.filter(
-            (task) =>
-              task.assignedTo === member.id && task.status !== "Completed",
-          ).length;
-          return (
-            <Card className="gap-0 p-6 team-card" key={member.id}>
-              <span className="avatar avatar-large">
-                {member.name
-                  .split(" ")
-                  .map((name) => name[0])
-                  .join("")}
-              </span>
-              <h2>{member.name}</h2>
-              <p>{member.role}</p>
-              <a href={"mailto:" + member.email}>
-                <Mail size={14} />
-                {member.email}
-              </a>
-              <Link
-                className="team-task-count"
-                to={"/tasks?assignee=" + member.id + "&status=active"}
-              >
-                {open} open {open === 1 ? "task" : "tasks"}{" "}
-              </Link>
-            </Card>
-          );
-        })}
-      </div>
-      <Card className="gap-0 py-0">
-        <div className="section-heading">
-          <div>
-            <h2>Mock API directory</h2>
-            <p>Sample contacts from JSONPlaceholder.</p>
-          </div>
-          <div className="row-actions">
-            <Link to="/employees">Manage employees</Link>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={loading}
-              onClick={reload}
-            >
-              <RefreshCw size={14} />
-              Refresh
-            </Button>
-          </div>
-        </div>
-        {loading ? (
-          <p role="status" className="empty-state">
-            Loading employees...
-          </p>
-        ) : error ? (
-          <div className="error-message" role="alert">
-            {error}
-            <Button variant="outline" size="sm" onClick={reload}>
-              Try again
-            </Button>
-          </div>
-        ) : (
-          <div className="table-scroll">
-            <Table className="data-table">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Company</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {employees.map((person) => (
-                  <TableRow key={person.id}>
-                    <TableCell>{person.name}</TableCell>
-                    <TableCell>
-                      <a href={"mailto:" + person.email}>{person.email}</a>
-                    </TableCell>
-                    <TableCell>{person.company?.name}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-            {employees.length === 0 && (
-              <p className="empty-state">The directory is empty.</p>
-            )}
-          </div>
-        )}
-      </Card>
-    </>
-  );
+  function clear() { setEditing(null); reset({ name: "", description: "", leader: "", members: [] }); }
+  function edit(team) {
+    setEditing(team);
+    reset({ name: team.name, description: team.description, leader: team.leader?._id || "", members: team.members.map(member => member._id) });
+  }
+  async function save(values) {
+    setBusy(true); setError(""); setNotice("");
+    try {
+      if (editing) await api.put("/teams/" + editing._id, values); else await api.post("/teams", values);
+      clear(); await records.refresh(); setNotice("Team saved.");
+    } catch (err) { setError(err.response?.data?.error || "Unable to save team."); }
+    finally { setBusy(false); }
+  }
+  async function remove() {
+    const team = pendingDelete; setPendingDelete(null); setBusy(true); setError("");
+    try { await api.delete("/teams/" + team._id); if (editing?._id === team._id) clear(); await records.refresh(); setNotice("Team deleted."); }
+    catch (err) { setError(err.response?.data?.error || "Unable to delete team."); }
+    finally { setBusy(false); }
+  }
+  return <>
+    <div className="page-heading"><div><p className="page-kicker">WORKSPACE</p><h1>Teams</h1><p>Team leaders, members and responsibilities.</p></div></div>
+    {notice && <p role="status" className="success-message">{notice}</p>}
+    {(error || records.error || people.error) && <p role="alert" className="error-message">{error || records.error?.response?.data?.error || "Unable to load team data."}</p>}
+    {admin && <Card className="gap-3 p-6 form-card"><h2>{editing ? "Edit team" : "Create team"}</h2>
+      <form noValidate onSubmit={handleSubmit(save)}><fieldset disabled={busy} className="grid gap-5">
+        <div className="form-field"><Label htmlFor="team-name">Team name</Label><Input id="team-name" {...register("name")} />{errors.name && <p className="field-error">{errors.name.message}</p>}</div>
+        <div className="form-field"><Label htmlFor="team-description">Description</Label><Textarea id="team-description" {...register("description")} />{errors.description && <p className="field-error">{errors.description.message}</p>}</div>
+        <div className="form-field"><Label htmlFor="team-leader">Team leader</Label><NativeSelect id="team-leader" {...register("leader")}><option value="">Choose a Manager</option>{people.data?.filter(user => user.role === "Manager").map(user => <option key={user._id} value={user._id}>{user.fullName}</option>)}</NativeSelect>{errors.leader && <p className="field-error">{errors.leader.message}</p>}</div>
+        <MemberPicker name="members" label="Employees" options={people.data?.filter(user => user.role === "Employee") || []} register={register} error={errors.members} />
+        <div className="form-actions">{editing && <Button type="button" variant="outline" onClick={clear}>Cancel</Button>}<Button type="submit">{busy ? "Saving…" : editing ? "Save team" : "Create team"}</Button></div>
+      </fieldset></form>
+    </Card>}
+    <div className="task-filters"><Input aria-label="Search teams" placeholder="Search teams…" value={params.get("q") || ""} onChange={event => filter("q", event.target.value)} /></div>
+    {records.loading && <p role="status">Loading teams…</p>}
+    <div className="module-cards">{records.data?.data.map(team => <Card className="gap-3 p-6" key={team._id}>
+      <h2>{team.name}</h2><p>{team.description}</p><p>Leader · {team.leader?.fullName || "Unavailable"}</p>
+      <h3>Members</h3>{team.members.length ? <ul>{team.members.map(member => <li key={member._id}>{member.fullName} · {member.email}</li>)}</ul> : <p>No employees assigned.</p>}
+      {admin && <div className="row-actions"><Button variant="outline" disabled={busy} onClick={() => edit(team)}>Edit team</Button><Button variant="ghost" disabled={busy} onClick={() => setPendingDelete(team)}>Delete team</Button></div>}
+    </Card>)}</div>
+    {records.data && !records.data.total && <p className="empty-state">No teams found.</p>}
+    <Pagination page={records.data?.page || 1} pages={records.data?.pages} total={records.data?.total} onPage={value => filter("page", String(value))} />
+    {pendingDelete && <ConfirmDialog title="Delete team?" message={"Remove " + pendingDelete.name + "?"} onConfirm={remove} onCancel={() => setPendingDelete(null)} />}
+  </>;
 }

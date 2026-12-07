@@ -63,7 +63,7 @@ export default function Register() {
     <AuthLayout registration>
       <form noValidate onSubmit={handleSubmit(onSubmit)}>
         <p className="auth-note">
-          Preview access · Your profile stays in this tab.
+          New accounts start with Employee access.
         </p>
         {saveError && (
           <p className="field-error" role="alert">

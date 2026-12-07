@@ -2,6 +2,7 @@ function corsConfig(
   allowedOrigin = process.env.CLIENT_ORIGIN || "http://localhost:5173",
 ) {
   return {
+    credentials: true,
     origin(origin, callback) {
       if (!origin || origin === allowedOrigin) return callback(null, true);
       const error = new Error("This origin is not allowed");

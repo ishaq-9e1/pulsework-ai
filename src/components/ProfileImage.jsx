@@ -1,3 +1,4 @@
+import { useProfile } from "../services/useProfile";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../../config/api";
@@ -14,7 +15,7 @@ export default function ProfileImage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [expired, setExpired] = useState(false);
-  const signedIn = Boolean(profileAuth()) && !expired;
+  const signedIn = Boolean(useProfile()._id) && !expired;
   useEffect(() => {
     if (!signedIn) return;
     const controller = new AbortController();

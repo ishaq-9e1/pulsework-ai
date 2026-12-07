@@ -1,45 +1,102 @@
 # PulseWorks AI
 
-PulseWorks is my MERN internship project. It started as a React workspace for keeping track of team tasks. The Employees page is the easiest place to see the full stack working together: add someone, edit their email, and refresh the page. Express saves the change in MongoDB, so you can find the same record in Compass.
+A MERN workspace with MongoDB user, team, project and task management; cookie-based JWT authentication; Admin, Manager and Employee permissions; Cloudinary profile photos; and Gemini chat and task summaries.
 
-## What you can try
+## Run locally
 
-- **In the browser:** manage employee records, organize tasks by project, and browse the team directory. The task board saves to browser storage, and the directory uses sample data from JSONPlaceholder.
-- **In Postman:** register an account, log in, and request your profile. Passwords are hashed with bcrypt and the login token lasts one hour. The sign-in and registration screens in the frontend are still previews.
-- **Profile photos:** a signed-in user can upload a JPG, PNG, or WebP up to 2 MB. The backend checks the file, uploads it to Cloudinary, and saves its URL and public ID on the user. Replacing a photo also removes the previous asset.
-
-## Run it locally
-
-You'll need Node.js, npm, and a MongoDB connection. For profile photos you'll also need a Cloudinary account.
-
-From the project root, open a terminal for the backend:
+The backend reads `backend/.env`. The frontend uses the same-origin `/api` development proxy, so it also works if Vite chooses another available port.
 
 ```sh
+# Backend terminal
 cd backend
 npm ci
 cp -n .env.example .env
-```
+npm run dev
 
-Open `backend/.env`. Set `MONGODB_URI` to your connection string and `JWT_SECRET` to a random secret of at least 32 bytes. Fill in the three `CLOUDINARY_` values for uploads. Then run `npm run dev`. Open [the health endpoint](http://localhost:3000/api/health) and look for `"database": "connected"`.
-
-In a second terminal, start the frontend from the project root:
-
-```sh
+# Frontend terminal, from the project root
 npm ci
 npm run dev
 ```
 
-Open the URL Vite prints. If it picks a different port from 5173, set `CLIENT_ORIGIN` in `backend/.env` to that exact URL (without a trailing slash) and restart the backend.
+Keep local MongoDB running. The local database setting is `MONGODB_URI=mongodb://127.0.0.1:27017/pulseworksDB`. In Compass connect to `mongodb://127.0.0.1:27017`, then open **pulseworksDB**. The collections are **users**, **teams**, **projects**, **tasks** and **employees**. Refresh the collection after saving a record in the site. The separate Employees page stores contact records; login accounts and profile photos belong to Users.
 
-## Try the profile workflow
+Set `JWT_SECRET` to a random secret of at least 32 bytes, the three `CLOUDINARY_` credentials for photos, and `GEMINI_API_KEY` plus your available Flash-Lite `GEMINI_MODEL` for AI. Keys remain in the backend. Both `.env` files are ignored by Git. The health endpoint is `http://localhost:3000/api/health`.
 
-Import the [profile Postman collection](backend/postman/Profile.postman_collection.json). Send **Register demo user**, **Log in**, then **Read my account**. The login request saves the token for the remaining requests.
+For deployment, use HTTPS with `NODE_ENV=production`, replace the MongoDB URI with Atlas, and serve the frontend and `/api` under the same site. Configure `CLIENT_ORIGIN` for the actual frontend origin. Production session cookies are Secure; local HTTP cookies are intentionally not Secure.
 
-For **Upload image**, choose [the sample PNG](backend/postman/fixtures/avatar.png) in the `image` form-data field. Open `pulseworksDB → users` in Compass and find the demo account. Its public ID identifies the same photo in Cloudinary. The collection also includes replacement, validation, and deletion requests.
+## Accounts and permissions
 
-## Tests
+Public registration always creates an **Employee**. An **Admin** creates Manager and Employee accounts from **Users**, chooses their initial passwords, and can later change roles or deactivate accounts. The first Admin can be enabled locally with `npm run promote-admin -- your-email@example.com` from `backend`; this requires access to the server environment.
 
-Run `npm test` in `backend` for the API tests. They use a temporary MongoDB database and simulate Cloudinary for the upload tests. From the project root, run `npm test` for task logic, `npm run test:components` for React interactions, and `npm run build` for the production frontend.
+| Action | Admin | Manager | Employee |
+| --- | --- | --- | --- |
+| Users, roles and activation | Manage all | Own profile | Own profile |
+| Employee contact records | Manage all | View relevant records | No access |
+| Teams and membership | Manage all | View assigned teams | View own teams |
+| Projects | Manage all | Manage own projects | View assigned projects |
+| Tasks | Manage all, including delete | Create/edit managed tasks | View own tasks and update status |
+| Profile photos and AI | Own account | Own account | Own account |
+
+A team has a Manager as leader and active Employees as members. A project has an active Manager and one or more teams. Project tasks must be assigned to a project/team member. Standalone tasks remain supported; an Admin can assign their Manager when editing them. Project progress is the percentage of its tasks marked Completed.
+
+Roles and active status are read from MongoDB on every authenticated request. Editing browser storage cannot grant API access. Accounts cannot change their own role or deactivate themselves. Referenced users, teams and projects cannot be deleted until their assignments are removed. This prevents broken links between records.
+
+## Demonstration for Tasks 13–15
+
+Use a normal browser window for Admin and separate browser profiles for Manager and Employee. Normal tabs share the same login cookie. Sign out from **Settings** to switch accounts; logout ends that account's existing sessions.
+
+### Task 13 — JWT cookies and roles
+
+1. Sign in as Admin. In browser developer tools → **Application → Cookies**, select the site and show **pulseworks_session** with **HttpOnly**, **SameSite=Lax** and its one-hour expiry. Local HTTP does not use Secure; production HTTPS does.
+2. In the Console run `document.cookie`. It cannot reveal the HttpOnly authentication cookie. No JWT is stored in localStorage or sessionStorage.
+3. In Postman import **backend/postman/Security.postman_collection.json**. Set its **baseUrl** to `http://localhost:3000/api`, and enter your Admin's **adminEmail** and **adminPassword** in its variables. Run the collection in order.
+4. Show the passing cases: missing/invalid cookie → **401**; Manager/Employee requesting all users → **403**; Employee changing another person's task → **403**; permitted status update → **200**; Admin task deletion → **200**.
+5. Show **Settings → Sign out**, then revisit Dashboard. The site requires login. In Postman the logout response expires the cookie, and `/auth/me` returns **401** afterward, including with a copied pre-logout token.
+
+The security collection creates temporary accounts and records, then removes them. It uses explicit cookie headers to keep the three role demonstrations independent, plus normal cookie-jar requests for `/me` and logout. The React site uses the HttpOnly cookie automatically through Axios `withCredentials`; Bearer authentication remains available for the earlier Task 12 demonstration.
+
+### Task 14 — AI Task Auto-Summarizer
+
+1. As Admin or Manager open **Create task**. Enter a description such as: “Review the login flow, verify the three user roles, test task assignment and document the results.”
+2. Click **Summarize with AI**. Show the loading message, then the concise summary. The same button is available on a saved task's detail page, including for its assigned Employee.
+3. Show the Network request to **POST /api/ai/summarize**. Only the description goes to your backend; the Gemini API key is never sent to the browser. Clearing the description shows a validation message.
+4. Import **backend/postman/AI.postman_collection.json** and run it in order. It generates one live summary, verifies missing-cookie and invalid-input failures, then demonstrates the shared **10 AI requests per user per minute** limit with **429** and **Retry-After**. The requests intentionally consume only the temporary demo account's quota.
+
+Gemini provider failures are covered by backend tests: invalid credentials, upstream quota limits, missing output and connection failures. Chat and summarization share the AI limit. Sign-in and registration also have a separate per-IP limit.
+
+### Task 15 — Integrated management
+
+1. **Admin → Users:** create a Manager and an Employee with passwords you choose. Search by name/email, filter role/status, edit details, and deactivate/reactivate the Employee. More than 10 matching records enables Next/Previous pagination.
+2. **Admin → Teams:** create a team, select that Manager as leader, and select the Employee. Show the saved leader and members; edit the team to add/remove members.
+3. **Manager → Projects:** create a project with description, start/end dates, that team, and Active status. Show the project card with its Manager, team and progress.
+4. **Manager → Project → Add task:** assign the Employee, choose Low/Medium/High priority and a due date. Save, refresh, and show the task still present. Use My Tasks search, status/project/assignee/priority filters and pagination.
+5. **Employee → My Tasks:** only permitted assigned tasks appear. Change Pending → In Progress → In Review → Completed. The Employee has no user/team/project management actions or task-delete action.
+6. Return to **Projects/Dashboard** as Manager or Admin. Completion changes project progress; counts and task lists update automatically without reloading the page. The dashboard shows scoped users, active users, teams, projects, task statuses, assigned tasks and overdue tasks.
+7. In Compass show the corresponding documents in **pulseworksDB → users/teams/projects/tasks**. IDs link the task to its user and project, the project to its Manager and teams, and the team to its leader and members.
+8. For deletion, use Admin to delete the task first, then delete the project, team and unused demo users. Deleting a referenced record first returns a useful **409** message.
+
+The **Security** Postman collection also verifies these linked CRUD operations, duplicate membership rejection, date validation, membership revocation, role permissions and progress. API list requests accept `page`, `limit` and `search`; users additionally accept `role`/`active`, projects `status`, and tasks `status`/`priority`/`project`/`assignedTo`.
+
+## Earlier tasks: profile photos and passwords
+
+For Task 11, use **Settings → Profile image** to upload JPG/JPEG/PNG/WEBP up to 2 MB. Show the image in Cloudinary and `profileImageUrl`/`profileImagePublicId` in **pulseworksDB → users**. Replace the image to show the previous Cloudinary asset being removed, then delete it. Multer uses memory storage and checks size, extension, MIME type and image signature. Import **backend/postman/Profile.postman_collection.json** for upload/replace/invalid-file/delete checks; choose the sample `backend/postman/fixtures/avatar.png` for valid uploads and a non-image for the invalid-file request.
+
+For Task 12, register/sign in and show the User document's bcrypt hash instead of a plain password. Passwords are never returned by the API. Import **backend/postman/Auth.postman_collection.json** to demonstrate registration, duplicate email, password verification, JWT expiry, protected requests and token tampering. The JWT now travels in the Task 13 cookie.
+
+## Verification
+
+```sh
+npm --prefix backend test
+npm test
+npm run test:components
+npm run lint
+npm run build
+npm run test:ui
+```
+
+Backend and browser tests use temporary MongoDB databases. Backend unit tests simulate Cloudinary and Gemini failures; Postman collections can exercise the configured live providers. Browser tests require Playwright Chromium (`npx playwright install chromium`) and free test ports 3011/5173; they verify CRUD, cookie behavior, role workflows, live updates and desktop/tablet/mobile layouts. Stop a development frontend on 5173 before running those browser tests. No tests erase the local demonstration database.
+
+Do not export filled Postman credentials or session variables into Git. Changes should be reviewed locally and pushed only with the owner's approval.
 
 ## UI credits
 

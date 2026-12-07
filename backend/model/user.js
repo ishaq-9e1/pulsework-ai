@@ -21,7 +21,9 @@ const userSchema = new mongoose.Schema(
     profileImageUrl: { type: String, default: null },
     profileImagePublicId: { type: String, default: null },
     pendingImageDeletes: { type: [String], select: false, default: [] },
-    role: { type: String, enum: ["Employee", "Manager"], default: "Employee" },
+    authVersion: { type: Number, default: 0, select: false },
+    isActive: { type: Boolean, default: true },
+    role: { type: String, enum: ["Admin", "Manager", "Employee"], default: "Employee" },
   },
   {
     timestamps: true,
@@ -29,6 +31,7 @@ const userSchema = new mongoose.Schema(
     toJSON: {
       transform(doc, result) {
         delete result.password;
+        delete result.authVersion;
         delete result.pendingImageDeletes;
         return result;
       },

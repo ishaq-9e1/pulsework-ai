@@ -35,7 +35,9 @@ test("registration hashes once, login issues expiring owner token, me omits pass
   assert.ok(await bcrypt.compare(credentials.password, stored.password));
   await request(app).post("/api/auth/login").send({ ...credentials, password: "WrongPassword" }).expect(401);
   const login = await request(app).post("/api/auth/login").send(credentials).expect(200);
-  token = login.body.token;
+  token = decodeURIComponent(login.headers["set-cookie"][0].split(";")[0].split("=").slice(1).join("="));
+  assert.equal(login.body.token, undefined);
+  assert.match(login.headers["set-cookie"][0], /HttpOnly/);
   assert.equal(login.body.user.password, undefined);
   const payload = jwt.verify(token, process.env.JWT_SECRET);
   assert.equal(payload.sub, userId);

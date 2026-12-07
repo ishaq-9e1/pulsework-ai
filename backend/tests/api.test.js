@@ -3,7 +3,16 @@ const assert = require("node:assert/strict");
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 const { MongoMemoryServer } = require("mongodb-memory-server");
-const request = require("supertest");
+const supertest = require("supertest");
+let managerToken;
+function request(application) {
+  const client = supertest(application);
+  for (const method of ["get", "post", "put", "delete"]) {
+    const send = client[method].bind(client);
+    client[method] = (...args) => send(...args).set("Authorization", managerToken);
+  }
+  return client;
+}
 process.env.NODE_ENV = "test";
 process.env.EMPLOYEE_STORAGE = "memory";
 const app = require("../app")();
@@ -25,6 +34,9 @@ before(
   async () => {
     mongo = await MongoMemoryServer.create();
     await require("../dbConfig")(mongo.getUri());
+    const manager = await User.create({ fullName: "Test Manager", email: "manager@example.test",
+      password: "ManagerPassword123", role: "Admin" });
+    managerToken = "Bearer " + require("../config/jwt").sign(manager);
   },
   { timeout: 180000 },
 );
@@ -130,7 +142,7 @@ test("user input validation rejects missing fields, injection, XSS and privilege
     { ...user, fullName: "<script>alert(1)</script>" },
     { ...user, email: { $ne: null } },
     { ...user, admin: true },
-    { ...user, role: "Admin" },
+    { ...user, role: "Owner" },
   ])
     await request(app).post("/users").send(body).expect(400);
   await request(app)

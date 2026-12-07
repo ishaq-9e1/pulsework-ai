@@ -1,3 +1,5 @@
+import TaskSummarizer from "../src/components/TaskSummarizer";
+import { useProfile } from "../src/services/useProfile";
 import { useWorkspaceTasks } from "../src/services/useWorkspaceTasks";
 import { NativeSelect } from "../src/components/ui/NativeSelect";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
@@ -5,7 +7,6 @@ import { useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import {
   employeeName,
-  projects,
 } from "../src/services/taskService";
 import { Card } from "../src/components/ui/Card";
 import { Button } from "../src/components/ui/Button";
@@ -19,6 +20,7 @@ export default function TaskDetails() {
 function TaskDetail({ id }) {
   const { tasks, loading, loadError, saveTask, deleteTask } = useWorkspaceTasks();
   const task = tasks.find(item => item.id === id);
+  const profile = useProfile();
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -59,7 +61,7 @@ function TaskDetail({ id }) {
       year: "numeric",
     },
   );
-  const project = projects.find((item) => item.id === task.projectId);
+
   return (
     <>
       <Link className="back-link" to="/tasks">
@@ -77,25 +79,26 @@ function TaskDetail({ id }) {
       )}
       <div className="page-heading">
         <div>
-          <p className="page-kicker">{project?.name || "TASK DETAILS"}</p>
+          <p className="page-kicker">{task.projectName || "TASK DETAILS"}</p>
           <h1>{task.title}</h1>
         </div>
         <div className="row-actions">
-          <Button variant="outline" asChild>
+          {profile.role !== "Employee" && <Button variant="outline" asChild>
             <Link to={"/tasks/" + id + "/edit"}>
               <Pencil size={14} />
               Edit task
             </Link>
-          </Button>
-          <Button variant="destructive" onClick={() => setConfirming(true)}>
+          </Button>}
+          {profile.role === "Admin" && <Button variant="destructive" onClick={() => setConfirming(true)}>
             <Trash2 size={14} />
             Delete
-          </Button>
+          </Button>}
         </div>
       </div>
       <div className="detail-layout">
         <Card className="gap-0 p-6 detail-card">
           <h2>Description</h2>
+          <TaskSummarizer description={task.description} />
           <p className="task-description">{task.description}</p>
           <p className="detail-note">
             {task.updatedAt
@@ -119,7 +122,7 @@ function TaskDetail({ id }) {
                   value={task.status}
                   onChange={updateStatus}
                 >
-                  {["Pending", "In Progress", "Completed"].map((status) => (
+                  {["Pending", "In Progress", "In Review", "Completed"].map((status) => (
                     <option key={status}>{status}</option>
                   ))}
                 </NativeSelect>
@@ -142,8 +145,8 @@ function TaskDetail({ id }) {
             <div>
               <dt>Project</dt>
               <dd>
-                <Link to={"/tasks?project=" + task.projectId}>
-                  {project?.name || "No project"}
+                <Link to={task.project ? "/tasks?project=" + task.project : "/tasks"}>
+                  {task.projectName}
                 </Link>
               </dd>
             </div>

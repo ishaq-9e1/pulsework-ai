@@ -6,7 +6,7 @@ const createApp = require("../app");
 process.env.JWT_SECRET = require("node:crypto").randomBytes(32).toString("hex");
 process.env.NODE_ENV = "test";
 process.env.EMPLOYEE_STORAGE = "mongo";
-process.env.CLIENT_ORIGIN = "http://127.0.0.1:5173";
+process.env.CLIENT_ORIGIN ||= "http://127.0.0.1:5173";
 let database;
 let server;
 let closing = false;
@@ -26,7 +26,7 @@ async function start() {
     email: "aarav.browser-test@example.com",
   });
   await require("../model/user").create({
-    fullName: "Browser Assignee", email: "assignee@example.test", password: "BrowserPass123",
+    fullName: "Browser Assignee", role: "Admin", email: "assignee@example.test", password: "BrowserPass123",
   });
   server = createApp().listen(3011, "127.0.0.1");
   await new Promise((resolve, reject) => {

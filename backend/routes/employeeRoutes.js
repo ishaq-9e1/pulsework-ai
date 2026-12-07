@@ -1,10 +1,12 @@
 const router = require("express").Router();
+const { authenticate, authorize } = require("../middleware/auth");
+router.use(authenticate);
 const controller = require("../controllers/employeeController");
 const { validate } = require("../middleware/validate");
 const { employeeCreate, employeeUpdate } = require("../validation/schemas");
-router.get("/", controller.getEmployees);
-router.post("/", validate(employeeCreate), controller.createEmployee);
-router.get("/:id", controller.getEmployeeById);
-router.put("/:id", validate(employeeUpdate), controller.updateEmployee);
-router.delete("/:id", controller.deleteEmployee);
+router.get("/", authorize("Admin", "Manager"), controller.getEmployees);
+router.post("/", authorize("Admin"), validate(employeeCreate), controller.createEmployee);
+router.get("/:id", authorize("Admin", "Manager"), controller.getEmployeeById);
+router.put("/:id", authorize("Admin"), validate(employeeUpdate), controller.updateEmployee);
+router.delete("/:id", authorize("Admin"), controller.deleteEmployee);
 module.exports = router;

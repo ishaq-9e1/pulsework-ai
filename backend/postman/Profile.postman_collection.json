@@ -115,7 +115,7 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));",
-              "pm.collectionVariables.set(\"authToken\", pm.response.json().token);"
+              "const token = decodeURIComponent(pm.response.headers.get(\"Set-Cookie\").match(/pulseworks_session=([^;]+)/)[1]);\npm.collectionVariables.set(\"authToken\", token);"
             ]
           }
         }
@@ -165,7 +165,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "Upload image",

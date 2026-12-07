@@ -1,6 +1,8 @@
+import AuthProvider from "./components/AuthProvider";
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import "./App.css";
+import RoleGate from "./components/RoleGate";
 import WorkspaceLayout from "./components/WorkspaceLayout";
 const Landing = lazy(() => import("../pages/landing"));
 const Login = lazy(() => import("../pages/login"));
@@ -12,12 +14,13 @@ const TaskDetails = lazy(() => import("../pages/taskDetails"));
 const Projects = lazy(() => import("../pages/projects"));
 const Team = lazy(() => import("../pages/team"));
 const Employees = lazy(() => import("../pages/employees"));
+const Users = lazy(() => import("../pages/users"));
 const Chat = lazy(() => import("../pages/chat"));
 const Settings = lazy(() => import("../pages/settings"));
 const NotFound = lazy(() => import("../pages/notFound"));
 function App() {
   return (
-    <BrowserRouter>
+    <AuthProvider><BrowserRouter>
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
@@ -32,7 +35,7 @@ function App() {
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
-          <Route element={<WorkspaceLayout />}>
+          <Route element={<RoleGate><WorkspaceLayout /></RoleGate>}>
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/tasks" element={<Tasks />} />
             <Route path="/tasks/new" element={<TaskForm />} />
@@ -40,14 +43,15 @@ function App() {
             <Route path="/tasks/:id/edit" element={<TaskForm />} />
             <Route path="/projects" element={<Projects />} />
             <Route path="/team" element={<Team />} />
-            <Route path="/employees" element={<Employees />} />
+            <Route path="/employees" element={<RoleGate roles={["Admin", "Manager"]}><Employees /></RoleGate>} />
+            <Route path="/users" element={<RoleGate roles={["Admin"]}><Users /></RoleGate>} />
             <Route path="/chat" element={<Chat />} />
             <Route path="/settings" element={<Settings />} />
           </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
-    </BrowserRouter>
+    </BrowserRouter></AuthProvider>
   );
 }
 export default App;

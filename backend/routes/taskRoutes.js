@@ -1,10 +1,12 @@
 const router = require("express").Router();
+const { authenticate, authorize } = require("../middleware/auth");
+router.use(authenticate);
 const controller = require("../controllers/taskController");
 const { validate, objectId } = require("../middleware/validate");
 const { taskCreate, taskUpdate } = require("../validation/schemas");
 router.get("/", controller.getTasks);
-router.post("/", validate(taskCreate), controller.createTask);
+router.post("/", authorize("Admin", "Manager"), validate(taskCreate), controller.createTask);
 router.get("/:id", objectId, controller.getTaskById);
 router.put("/:id", objectId, validate(taskUpdate), controller.updateTask);
-router.delete("/:id", objectId, controller.deleteTask);
+router.delete("/:id", authorize("Admin"), objectId, controller.deleteTask);
 module.exports = router;

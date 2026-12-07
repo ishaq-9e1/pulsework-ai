@@ -1,0 +1,12 @@
+const router = require("express").Router();
+const { authenticate, authorize } = require("../middleware/auth");
+const { validate, objectId } = require("../middleware/validate");
+const { team, teamUpdate } = require("../validation/management");
+const c = require("../controllers/teamController");
+router.use(authenticate);
+router.get("/", c.getTeams);
+router.get("/:id", objectId, c.getTeam);
+router.post("/", authorize("Admin"), validate(team), c.createTeam);
+router.put("/:id", authorize("Admin"), objectId, validate(teamUpdate), c.updateTeam);
+router.delete("/:id", authorize("Admin"), objectId, c.deleteTeam);
+module.exports = router;

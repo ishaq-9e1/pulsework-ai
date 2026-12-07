@@ -64,10 +64,12 @@ const taskFields = z
     title: text(3, 120),
     description: text(1, 2000),
     projectId: z.enum(["workspace", "experience"]).optional(),
+    project: id.nullable().optional(),
+    manager: id.nullable().optional(),
     assignedTo: id,
     priority: z.enum(["Low", "Medium", "High"]),
     dueDate: date,
-    status: z.enum(["Pending", "In Progress", "Completed"]),
+    status: z.enum(["Pending", "In Progress", "In Review", "Completed"]),
   })
   .strict();
 const taskCreate = taskFields.extend({
@@ -79,6 +81,10 @@ module.exports = {
   employeeUpdate: nonEmpty(employeeCreate.partial()),
   userCreate,
   userUpdate,
+  adminUserUpdate: nonEmpty(z.object({ fullName: text(2, 100).optional(), email: email.optional(), password: password.optional(), role: z.enum(["Admin", "Manager", "Employee"]).optional() }).strict()),
+  adminUserCreate: userCreate.extend({ role: z.enum(["Admin", "Manager", "Employee"]).default("Employee") }),
+  accountStatus: z.object({ isActive: z.boolean() }).strict(),
+  userRoleUpdate: z.object({ role: z.enum(["Admin", "Manager", "Employee"]) }).strict(),
   taskCreate,
   taskUpdate: nonEmpty(taskFields.partial()),
 };

@@ -8,7 +8,7 @@ function secret() {
 }
 
 function sign(user) {
-  return jwt.sign({}, secret(), {
+  return jwt.sign({ version: user.authVersion || 0 }, secret(), {
     algorithm: "HS256", subject: user.id, issuer: "pulseworks", expiresIn: "1h",
   });
 }

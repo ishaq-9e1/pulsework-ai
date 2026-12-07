@@ -1,14 +1,15 @@
 import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Menu, Plus, Search, ChevronRight } from "lucide-react";
 import SideBar from "./SideBar";
 import SystemBanner from "./SystemBanner";
 import { Button } from "./ui/Button";
-import { getProfile, initials } from "../services/profileService";
+import { initials } from "../services/profileService";
+import { useProfile } from "../services/useProfile";
 
 export default function WorkspaceLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [profile, setProfile] = useState(getProfile);
+  const profile = useProfile();
   const [search, setSearch] = useState("");
   const toggleRef = useRef(null);
   const navigate = useNavigate();
@@ -18,16 +19,12 @@ export default function WorkspaceLayout() {
     : {
         "/dashboard": "Overview",
         "/projects": "Projects",
-        "/team": "Team members",
+        "/team": "Teams",
         "/employees": "Employees",
         "/chat": "AI Chat",
+        "/users": "Users",
         "/settings": "Settings",
       }[pathname] || "Workspace";
-  useEffect(() => {
-    const sync = () => setProfile(getProfile());
-    window.addEventListener("pulseworks:profile", sync);
-    return () => window.removeEventListener("pulseworks:profile", sync);
-  }, []);
   function closeMenu() {
     setMenuOpen(false);
     toggleRef.current?.focus();
@@ -83,12 +80,12 @@ export default function WorkspaceLayout() {
                 onChange={(event) => setSearch(event.target.value)}
               />
             </form>
-            <Button size="sm" asChild>
+            {["Admin", "Manager"].includes(profile.role) && <Button size="sm" asChild>
               <Link to="/tasks/new" aria-label="Create task">
                 <Plus size={16} />
                 <span>Create task</span>
               </Link>
-            </Button>
+            </Button>}
             <Link
               to="/settings"
               className="avatar profile-avatar"
@@ -106,7 +103,7 @@ export default function WorkspaceLayout() {
           <Link to="/settings">
             {pathname === "/employees"
               ? "Employee records · backend API"
-              : "Preview workspace · tasks saved on this device"}
+              : "Your secure workspace"}
           </Link>
         </footer>
       </div>

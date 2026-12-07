@@ -1,8 +1,8 @@
+import { useProfile } from "../src/services/useProfile";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Send, MessageSquare, RotateCcw } from "lucide-react";
 import { generateText } from "../src/services/aiService";
-import { profileAuth } from "../src/services/profileService";
 import { Card } from "../src/components/ui/Card";
 import { Button } from "../src/components/ui/Button";
 import { Textarea } from "../src/components/ui/Textarea";
@@ -15,7 +15,7 @@ export default function Chat() {
   const [expired, setExpired] = useState(false);
   const end = useRef(null);
   const composer = useRef(null);
-  const signedIn = Boolean(profileAuth()) && !expired;
+  const signedIn = Boolean(useProfile()._id) && !expired;
   useEffect(() => {
     end.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [messages, busy]);

@@ -1,6 +1,19 @@
+const { trusted } = require("mongoose");
 const { randomUUID } = require("node:crypto");
 const Employee = require("../model/employee");
 const employees = [];
+async function relevantEmails(req) {
+  if (req.user.role === "Admin") return null;
+  const Task = require("../model/task");
+  const { taskScope, teamScope } = require("../services/access");
+  const [assigned, teams] = await Promise.all([
+    Task.find(await taskScope(req.user)).distinct("assignedTo"),
+    require("../model/team").find(await teamScope(req.user)).select("members"),
+  ]);
+  const ids = [...assigned, ...teams.flatMap(team => team.members)];
+  const users = await require("../model/user").find({ _id: trusted({ $in: ids }) }).select("email");
+  return [...users.map(user => user.email), req.user.email];
+}
 const useMongo = () => process.env.EMPLOYEE_STORAGE !== "memory";
 const validId = (req, res) => {
   if (useMongo() && !require("mongoose").isObjectIdOrHexString(req.params.id)) {
@@ -18,12 +31,13 @@ const validId = (req, res) => {
   return true;
 };
 async function getEmployees(req, res) {
+  const emails = await relevantEmails(req);
   res.json(
     useMongo()
-      ? await Employee.find().sort({
+      ? await Employee.find(emails ? { email: trusted({ $in: emails }) } : {}).sort({
           createdAt: -1,
         })
-      : employees,
+      : employees.filter(employee => !emails || emails.includes(employee.email)),
   );
 }
 async function getEmployeeById(req, res) {
@@ -35,6 +49,9 @@ async function getEmployeeById(req, res) {
     return res.status(404).json({
       error: "Employee not found",
     });
+  const emails = await relevantEmails(req);
+  if (emails && !emails.includes(employee.email))
+    return res.status(403).json({ error: "This employee is not assigned to your team or tasks" });
   res.json(employee);
 }
 async function createEmployee(req, res) {

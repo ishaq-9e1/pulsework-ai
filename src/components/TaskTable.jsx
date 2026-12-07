@@ -1,3 +1,4 @@
+import { useProfile } from "../services/useProfile";
 import {
   Table,
   TableHeader,
@@ -43,15 +44,16 @@ export default function TaskTable({
   onStatusChange,
   compact = false,
 }) {
+  const profile = useProfile();
   if (!tasks.length)
     return (
       <div className="empty-state">
         <span className="empty-icon">✓</span>
         <h3>No tasks here yet</h3>
-        <p>Create a task, or adjust your filters to see more.</p>
-        <Button asChild>
+        <p>{profile.role === "Employee" ? "Your assigned tasks will appear here." : "Create a task, or adjust your filters to see more."}</p>
+        {profile.role !== "Employee" && <Button asChild>
           <Link to="/tasks/new">Create a task</Link>
-        </Button>
+        </Button>}
       </div>
     );
   return (
@@ -139,7 +141,7 @@ export default function TaskTable({
                       onStatusChange(task, event.target.value)
                     }
                   >
-                    {["Pending", "In Progress", "Completed"].map((status) => (
+                    {["Pending", "In Progress", "In Review", "Completed"].map((status) => (
                       <option key={status}>{status}</option>
                     ))}
                   </NativeSelect>
@@ -166,13 +168,13 @@ export default function TaskTable({
                     }
                   >
                     <div className="row-actions">
-                      <Link
+                      {profile.role !== "Employee" && <Link
                         to={"/tasks/" + task.id + "/edit"}
                         aria-label={"Edit " + task.title}
                       >
                         Edit
-                      </Link>
-                      {onDelete && (
+                      </Link>}
+                      {onDelete && profile.role === "Admin" && (
                         <button
                           className="text-danger text-destructive"
                           type="button"

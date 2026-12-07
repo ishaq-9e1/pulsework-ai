@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useProfile } from "../src/services/useProfile";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
-import axios from "axios";
+import { useLiveQuery } from "../src/services/useLiveQuery";
 import { RefreshCw } from "lucide-react";
 import api from "../config/api";
 import { Card } from "../src/components/ui/Card";
@@ -24,12 +25,20 @@ function errorMessage(error, fallback) {
   );
 }
 
+async function loadEmployees(signal) {
+  const response = await api.get("/employees", { signal });
+  if (!Array.isArray(response.data)) throw new Error("Invalid employee response");
+  return response.data;
+}
+
 export default function Employee() {
-  const [employees, setEmployees] = useState([]);
+  const canDelete = useProfile().role === "Admin";
+  const { data, loading, error: requestError, refresh } = useLiveQuery(loadEmployees);
+  const employees = data || [];
+  const loadError = requestError ? errorMessage(requestError,
+    "Unable to load employees. Reconnecting automatically…") : "";
   const [editId, setEditId] = useState(null);
-  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [loadError, setLoadError] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [pendingDelete, setPendingDelete] = useState(null);
@@ -41,35 +50,6 @@ export default function Employee() {
   } = useForm({
     defaultValues: { name: "", email: "" },
   });
-
-  const fetchEmployees = useCallback(async (signal) => {
-    try {
-      const response = await api.get("/employees", { signal });
-      if (signal?.aborted) return;
-      if (!Array.isArray(response.data))
-        throw new Error("Invalid employee response");
-      setEmployees(response.data);
-      setLoadError("");
-    } catch (requestError) {
-      if (!axios.isCancel(requestError) && !signal?.aborted)
-        setLoadError(
-          errorMessage(
-            requestError,
-            "Unable to load employees. Check that your backend is running and try again.",
-          ),
-        );
-    } finally {
-      if (!signal?.aborted) setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    Promise.resolve().then(() => {
-      if (!controller.signal.aborted) return fetchEmployees(controller.signal);
-    });
-    return () => controller.abort();
-  }, [fetchEmployees]);
 
   function resetForm() {
     reset({ name: "", email: "" });
@@ -85,8 +65,7 @@ export default function Employee() {
   }
 
   async function refreshEmployees() {
-    setLoading(true);
-    await fetchEmployees();
+    await refresh();
   }
 
   async function addEmployee(data) {
@@ -200,7 +179,7 @@ export default function Employee() {
           {notice}
         </p>
       )}
-      <Card className="gap-0 p-6 form-card employee-form">
+      {canDelete && <Card className="gap-0 p-6 form-card employee-form">
         <h2>{editId ? "Update Employee" : "Add Employee"}</h2>
         <form
           noValidate
@@ -274,7 +253,7 @@ export default function Employee() {
             </div>
           </fieldset>
         </form>
-      </Card>
+      </Card>}
       <Card className="gap-0 py-0">
         <div className="section-heading">
           <h2>Employee List</h2>
@@ -319,15 +298,15 @@ export default function Employee() {
                     <TableCell>{employee.email}</TableCell>
                     <TableCell>
                       <div className="flex items-center gap-1">
-                        <Button
+                        {canDelete && <Button
                           size="sm"
                           variant="ghost"
                           disabled={busy}
                           onClick={() => editEmployee(employee)}
                         >
                           Edit
-                        </Button>
-                        <Button
+                        </Button>}
+                        {canDelete && <Button
                           size="sm"
                           variant="ghost"
                           className="text-destructive hover:text-destructive"
@@ -335,7 +314,7 @@ export default function Employee() {
                           onClick={() => setPendingDelete(employee)}
                         >
                           Delete
-                        </Button>
+                        </Button>}
                       </div>
                     </TableCell>
                   </TableRow>

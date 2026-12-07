@@ -1,68 +1,49 @@
-import { useEffect, useState } from "react";
+import { useLiveQuery } from "./useLiveQuery";
 import api from "../../config/api";
-import { getTasks, deleteTask as deleteLocal, saveTask as saveLocal, teamMembers } from "./taskService";
+import { getProfile } from "./profileService";
 
 function fromDatabase(task) {
   return {
     ...task,
     id: task._id,
     assignedTo: task.assignedTo?._id || "",
+    manager: task.manager?._id || "",
+    project: task.project?._id || "",
+    projectName: task.project?.name || "No project",
     assigneeName: task.assignedTo?.fullName || "Unassigned",
+    managerName: task.manager?.fullName || "Unassigned",
     dueDate: task.dueDate.slice(0, 10),
     projectId: task.projectId || "workspace",
   };
 }
-
+async function loadWorkspace(signal) {
+  const [tasks, members, projects, teams] = await Promise.all([
+    api.get("/tasks", { signal }), api.get("/users/assignees", { signal }), api.get("/projects", { signal }), api.get("/teams", { signal }),
+  ]);
+  return {
+    tasks: tasks.data.map(fromDatabase),
+    projects: projects.data.map(project => ({ ...project, id: project._id })),
+    teams: teams.data,
+    users: members.data.map(user => ({ ...user, id: user._id, name: user.fullName })),
+  };
+}
 export function useWorkspaceTasks() {
-  const [local, setLocal] = useState(getTasks);
-  const [remote, setRemote] = useState([]);
-  const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState("");
-  useEffect(() => {
-    let active = true;
-    async function load() {
-      try {
-        const [tasks, members] = await Promise.all([api.get("/tasks"), api.get("/users")]);
-        if (active) {
-          setRemote(tasks.data.map(fromDatabase));
-          setUsers(members.data.map(user => ({ ...user, id: user._id, name: user.fullName })));
-        }
-      } catch {
-        if (active) setLoadError("Unable to load saved tasks and assignees. Refresh to try again.");
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
-    load();
-    return () => { active = false; };
-  }, []);
+  const { data, loading, error, refresh } = useLiveQuery(loadWorkspace);
+  const tasks = data?.tasks || [];
+  const users = data?.users || [];
+  const loadError = error ? (error.response?.data?.error || "Unable to load tasks. Reconnecting automatically…") : "";
   async function saveTask(data, id) {
-    const legacy = local.some(task => task.id === id);
-    if (legacy && teamMembers.some(member => member.id === data.assignedTo)) {
-      const task = saveLocal(data, id);
-      setLocal(getTasks());
-      return task;
-    }
-    const { title, description, assignedTo, priority, status, dueDate, projectId } = data;
-    const body = { title, description, assignedTo, priority, status, dueDate, projectId };
-    const response = id && !legacy ? await api.put("/tasks/" + id, body) : await api.post("/tasks", body);
-    const saved = fromDatabase(response.data);
-    setRemote(tasks => [saved, ...tasks.filter(task => task.id !== saved.id)]);
-    if (legacy) {
-      deleteLocal(id);
-      setLocal(getTasks());
-    }
-    return saved;
+    const { title, description, assignedTo, priority, status, dueDate, projectId, project } = data;
+    let body = { title, description, assignedTo, priority, status, dueDate, projectId, project: project || null };
+    if (getProfile().role === "Admin" && !project) body.manager = data.manager || null;
+    if (getProfile().role === "Employee") body = { status };
+    const response = id ? await api.put("/tasks/" + id, body) : await api.post("/tasks", body);
+    await refresh();
+    return fromDatabase(response.data);
   }
   async function deleteTask(id) {
-    if (local.some(task => task.id === id)) {
-      deleteLocal(id);
-      setLocal(getTasks());
-    } else {
-      await api.delete("/tasks/" + id);
-      setRemote(tasks => tasks.filter(task => task.id !== id));
-    }
+    await api.delete("/tasks/" + id);
+    await refresh();
   }
-  return { tasks: [...remote, ...local], users, members: [...users, ...teamMembers], saveTask, deleteTask, loading, loadError };
+  return { tasks, users, members: users, saveTask, deleteTask, loading, loadError, refresh, projects: data?.projects || [], teams: data?.teams || [] };
 }

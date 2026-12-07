@@ -10,6 +10,7 @@ function createApp() {
   app.use(helmetConfig);
   app.use(cors(corsConfig()));
   app.use(express.json({ limit: "32kb" }));
+  app.use(require("cookie-parser")());
   app.use(rejectOperatorKeys);
   app.get("/", (req, res) =>
     res.json({
@@ -32,6 +33,9 @@ function createApp() {
   app.use("/api/ai", require("./routes/aiRoutes"));
   app.use("/api/auth", require("./routes/authRoutes"));
   app.use(["/api/tasks", "/tasks"], require("./routes/taskRoutes"));
+  app.use("/api/teams", require("./routes/teamRoutes"));
+  app.use("/api/projects", require("./routes/projectRoutes"));
+  app.use("/api/dashboard", require("./routes/dashboardRoutes"));
   app.use(notFound);
   app.use(errorHandler);
   return app;
