@@ -18,4 +18,11 @@ const project = z.object({
   name: text(2, 120), description: text(1, 2000), startDate: date, endDate: date, manager: id, teams: ids.min(1),
   status: z.enum(["Planning", "Active", "On Hold", "Completed"]).default("Planning"),
 }).strict();
-module.exports = { id, text, team, project, teamUpdate: nonEmpty(team.partial()), projectUpdate: nonEmpty(project.partial()) };
+// Creation defaults must not overwrite fields omitted from a partial update.
+const teamUpdate = nonEmpty(team.omit({ description: true, members: true }).partial().extend({
+  description: text(0, 2000).optional(), members: ids.optional(),
+}));
+const projectUpdate = nonEmpty(project.omit({ status: true }).partial().extend({
+  status: z.enum(["Planning", "Active", "On Hold", "Completed"]).optional(),
+}));
+module.exports = { id, text, team, project, teamUpdate, projectUpdate };

@@ -1,0 +1,10 @@
+const router = require("express").Router();
+const { authenticate } = require("../middleware/auth");
+const { objectId } = require("../middleware/validate");
+const c = require("../controllers/activityController");
+router.use(authenticate);
+router.get("/activities", c.getActivities);
+router.get("/notifications", c.getNotifications);
+router.put("/notifications/read-all", c.readAll);
+router.put("/notifications/:id/read", objectId, c.readNotification);
+module.exports = router;

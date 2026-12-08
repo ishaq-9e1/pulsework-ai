@@ -1,4 +1,5 @@
 import AuthProvider from "./components/AuthProvider";
+import RealtimeProvider from "./components/RealtimeProvider";
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import "./App.css";
@@ -20,7 +21,7 @@ const Settings = lazy(() => import("../pages/settings"));
 const NotFound = lazy(() => import("../pages/notFound"));
 function App() {
   return (
-    <AuthProvider><BrowserRouter>
+    <AuthProvider><RealtimeProvider><BrowserRouter>
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
@@ -51,7 +52,7 @@ function App() {
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
-    </BrowserRouter></AuthProvider>
+    </BrowserRouter></RealtimeProvider></AuthProvider>
   );
 }
 export default App;

@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import App from "../../src/App";
 import TaskSummarizer from "../../src/components/TaskSummarizer";
 import api from "../../config/api";
+vi.mock("socket.io-client", () => ({ io: vi.fn(() => ({ on: vi.fn(), removeAllListeners: vi.fn(), disconnect: vi.fn() })) }));
 vi.mock("../../config/api", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() } }));
 const account = { _id: "aaaaaaaaaaaaaaaaaaaaaaaa", fullName: "Mentor Admin", email: "admin@example.test", role: "Admin" };
 const denied = () => Promise.reject({ response: { status: 401, data: { error: "Authentication required" } } });

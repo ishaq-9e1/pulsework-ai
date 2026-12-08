@@ -1,6 +1,6 @@
 # PulseWorks AI
 
-A MERN workspace with MongoDB user, team, project and task management; cookie-based JWT authentication; Admin, Manager and Employee permissions; Cloudinary profile photos; and Gemini chat and task summaries.
+A MERN workspace with MongoDB user, team, project and task management; cookie-based JWT authentication; Admin, Manager and Employee permissions; Cloudinary profile photos; and Gemini chat and task summaries; and authenticated Socket.IO notifications and activity feeds.
 
 ## Run locally
 
@@ -18,7 +18,7 @@ npm ci
 npm run dev
 ```
 
-Keep local MongoDB running. The local database setting is `MONGODB_URI=mongodb://127.0.0.1:27017/pulseworksDB`. In Compass connect to `mongodb://127.0.0.1:27017`, then open **pulseworksDB**. The collections are **users**, **teams**, **projects**, **tasks** and **employees**. Refresh the collection after saving a record in the site. The separate Employees page stores contact records; login accounts and profile photos belong to Users.
+Keep local MongoDB running. The local database setting is `MONGODB_URI=mongodb://127.0.0.1:27017/pulseworksDB`. In Compass connect to `mongodb://127.0.0.1:27017`, then open **pulseworksDB**. The collections are **users**, **teams**, **projects**, **tasks**, **employees**, **activities** and **comments**. Refresh the collection after saving a record in the site. The separate Employees page stores contact records; login accounts and profile photos belong to Users.
 
 Set `JWT_SECRET` to a random secret of at least 32 bytes, the three `CLOUDINARY_` credentials for photos, and `GEMINI_API_KEY` plus your available Flash-Lite `GEMINI_MODEL` for AI. Keys remain in the backend. Both `.env` files are ignored by Git. The health endpoint is `http://localhost:3000/api/health`.
 
@@ -76,6 +76,45 @@ Gemini provider failures are covered by backend tests: invalid credentials, upst
 8. For deletion, use Admin to delete the task first, then delete the project, team and unused demo users. Deleting a referenced record first returns a useful **409** message.
 
 The **Security** Postman collection also verifies these linked CRUD operations, duplicate membership rejection, date validation, membership revocation, role permissions and progress. API list requests accept `page`, `limit` and `search`; users additionally accept `role`/`active`, projects `status`, and tasks `status`/`priority`/`project`/`assignedTo`.
+
+## Task 16 — Real-time activity and notifications
+
+The existing Express server now hosts Socket.IO on `/socket.io`. Connections authenticate using the same HttpOnly JWT cookie as the REST APIs. Each connection joins a private user room selected by the server. Clients cannot choose recipients or broadcast workspace events. The development proxy forwards WebSocket upgrades to port 3000; production hosting must also forward `/socket.io` with WebSocket support.
+
+Activities are stored in MongoDB before broadcast. A unique event key, distinct recipient IDs, Socket.IO room unions and client event-ID deduplication prevent duplicate delivery. The dashboard Activity Feed includes your own actions; the notification bell counts actions from other people. Notifications retain read state in MongoDB, and marking them read synchronises your other open sessions. Reconnecting reloads saved history, including events missed offline. Existing periodic rechecks remain available for data recovery.
+
+| Change | Who receives it |
+| --- | --- |
+| User created/updated/activated/deactivated | Other active Admins |
+| Team created/updated or members changed | Current and affected former members, leader and Admins |
+| Project created/updated/status changed | Assigned teams, project Manager and Admins |
+| Task created or reassigned | Assigned/affected users, responsible Managers and Admins |
+| Task status, priority, due date or other details changed | Relevant project/team members, assigned users, Managers and Admins |
+| Comment added | Relevant task/project/team users and Admins; comment text is retrieved separately with task-access checks |
+
+All activity and notification reads are authenticated and scoped to the current account. Passwords, JWTs and recipient lists are never included in event payloads. Deactivation, role changes and logout disconnect affected sockets. Connected sessions also close when their JWT expires. Comments use the same task permissions, server sanitization and a separate 30-comments-per-user-per-minute limit.
+
+### Show Task 16 to your teacher
+
+1. Open Manager and Employee accounts in separate browser profiles, with the Employee assigned to the Manager's project/team. Keep the Employee's Dashboard visible and show **Live updates connected** beside Activity Feed.
+2. As Manager create a task assigned to that Employee. The Employee's notification bell and Activity Feed update immediately. Click the bell, then **Mark all as read** to show the count clearing. Refresh to demonstrate that the saved history/read state remains.
+3. Open the task as Employee and add a comment under **Comments and updates**. The Manager receives the comment notification immediately. Changing task status/priority/due date or project status also creates relevant activity.
+4. As Admin add/remove a team member, or create/update/deactivate an account. Show the corresponding changes in another relevant user's session. Unrelated Employees receive no administrative or private workspace events.
+5. In browser developer tools → **Network → WS**, show the `/socket.io` connection and incoming `activity:new` messages. The polling-disabled browser test proves socket delivery independently of periodic fetching.
+6. In Compass open **pulseworksDB → activities** to show the saved type, message, performedBy, target references, recipients and timestamp. **comments** stores task comments. Sign out from Settings to show the socket closing and protected pages requiring login.
+
+Import **backend/postman/Realtime.postman_collection.json**, set `baseUrl`, `adminEmail` and `adminPassword`, and run in order. It verifies activity persistence, targeted notification history, comments, private access, read state and membership revocation. Demo accounts/entities are removed at the end; their audit events intentionally remain in that database. Automated tests use temporary MongoDB databases and do not change your local demo data.
+
+For a live Socket.IO request in Postman, connect to `http://localhost:3000`, include the `pulseworks_session` cookie from a successful login, and listen for `activity:new`, `notifications:read` and `session:ended`. Trigger changes from another account. A raw WebSocket request is not a Socket.IO client; choose Postman's Socket.IO request type. See the [official Socket.IO room documentation](https://socket.io/docs/v4/rooms/) for the targeted-delivery mechanism.
+
+| API | Purpose |
+| --- | --- |
+| `GET /api/activities?page=1&limit=10` | Current user's recent activity |
+| `GET /api/notifications?page=1&limit=10` | Current user's notification history and unread count |
+| `PUT /api/notifications/:id/read` | Mark an owned notification read |
+| `PUT /api/notifications/read-all` | Mark current notifications read |
+| `GET /api/tasks/:id/comments?page=1&limit=10` | Read comments on a permitted task |
+| `POST /api/tasks/:id/comments` with `{ "body": "Ready for review" }` | Add a validated comment and notify relevant users |
 
 ## Earlier tasks: profile photos and passwords
 

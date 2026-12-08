@@ -6,6 +6,11 @@ const { taskScope } = require("../services/taskAccess");
 const { teamScope } = require("../services/access");
 const Team = require("../model/team");
 const Task = require("../model/task");
+const { recordActivity, changedFields } = require("../services/activityService");
+const { disconnectUser } = require("../realtime/server");
+async function userActivity(req, user, type, verb) {
+  await recordActivity(req, { type, message: `${req.user.fullName} ${verb} account “${user.fullName}”.`, targetUser: user._id });
+}
 async function getUsers(req, res) {
   const q = listQuery(req.query, { role: z.enum(["Admin", "Manager", "Employee"]).optional(), active: z.enum(["true", "false"]).optional() });
   const filter = {};
@@ -29,7 +34,9 @@ async function getUserById(req, res) {
   res.json(user);
 }
 async function createUser(req, res) {
-  res.status(201).json(await User.create(req.validatedBody));
+  const user = await User.create(req.validatedBody);
+  await userActivity(req, user, "user.created", "created");
+  res.status(201).json(user);
 }
 async function updateUser(req, res) {
   const user = await User.findById(req.params.id);
@@ -38,8 +45,11 @@ async function updateUser(req, res) {
       error: "User not found",
     });
   if (req.validatedBody.role) await checkRoleChange(user.id, req.validatedBody.role, req.user);
+  const changed = changedFields(user, req.validatedBody, Object.keys(req.validatedBody));
   Object.assign(user, req.validatedBody);
   await user.save();
+  if (changed.includes("role")) disconnectUser(req.app, user.id, "permissions-changed");
+  if (changed.length) await userActivity(req, user, "user.updated", "updated");
   res.json(user);
 }
 async function deleteUser(req, res) {
@@ -64,6 +74,8 @@ async function deleteUser(req, res) {
   });
   if (!deleted.deletedCount)
     return res.status(409).json({ error: "Delete your profile image before deleting your account" });
+  disconnectUser(req.app, user.id, "account-deleted");
+  await userActivity(req, user, "user.deleted", "deleted");
   res.json({
     message: "User deleted successfully",
   });
@@ -80,7 +92,15 @@ async function checkRoleChange(id, role, actor) {
 }
 async function updateRole(req, res) {
   await checkRoleChange(req.params.id, req.validatedBody.role, req.user);
-  res.json(await User.findByIdAndUpdate(req.params.id, { $set: req.validatedBody }, { returnDocument: "after", runValidators: true }));
+  const user = await User.findById(req.params.id);
+  const changed = user.role !== req.validatedBody.role;
+  user.role = req.validatedBody.role;
+  await user.save();
+  if (changed) {
+    disconnectUser(req.app, user.id, "permissions-changed");
+    await userActivity(req, user, "user.updated", "changed the role of");
+  }
+  res.json(user);
 }
 async function getAssignees(req, res) {
   let filter = { isActive: trusted({ $ne: false }) };
@@ -91,9 +111,14 @@ async function getAssignees(req, res) {
 async function updateStatus(req, res) {
   if (req.user.id === req.params.id.toLowerCase())
     return res.status(403).json({ error: "You cannot deactivate your own account" });
-  const user = await User.findByIdAndUpdate(req.params.id,
-    { $set: req.validatedBody }, { returnDocument: "after", runValidators: true });
+  const user = await User.findById(req.params.id);
   if (!user) return res.status(404).json({ error: "User not found" });
+  if (user.isActive !== req.validatedBody.isActive) {
+    user.isActive = req.validatedBody.isActive;
+    await user.save();
+    if (!user.isActive) disconnectUser(req.app, user.id, "account-inactive");
+    await userActivity(req, user, user.isActive ? "user.activated" : "user.deactivated", user.isActive ? "activated" : "deactivated");
+  }
   res.json(user);
 }
 module.exports = {

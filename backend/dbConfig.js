@@ -15,6 +15,8 @@ async function connectDB(uri = process.env.MONGODB_URI) {
     require("./model/team").init(),
     require("./model/project").init(),
     require("./model/employee").init(),
+    require("./model/activity").init(),
+    require("./model/comment").init(),
   ]);
   return mongoose.connection;
 }

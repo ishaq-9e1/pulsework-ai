@@ -6,6 +6,7 @@ const { trusted } = require("mongoose");
 const { z } = require("zod");
 const { projectScope, teamScope, requireProject, fail } = require("../services/access");
 const { listQuery, searchFilter, list, paged } = require("../services/listQuery");
+const { recordActivity, projectUsers, changedFields } = require("../services/activityService");
 const populate = [{ path: "manager", select: "fullName email role" }, { path: "teams", select: "name leader members" }];
 async function validateProject(data, user) {
   if (new Date(data.endDate) < new Date(data.startDate)) throw fail(400, "End date must be on or after start date");
@@ -40,21 +41,32 @@ async function getProject(req, res) {
 }
 async function createProject(req, res) {
   await validateProject(req.validatedBody, req.user);
-  res.status(201).json((await progress([await (await Project.create(req.validatedBody)).populate(populate)]))[0]);
+  const project = await Project.create(req.validatedBody);
+  await recordActivity(req, { type: "project.created", message: `${req.user.fullName} created project “${project.name}”.`,
+    recipients: await projectUsers(project), project: project._id });
+  res.status(201).json((await progress([await project.populate(populate)]))[0]);
 }
 async function updateProject(req, res) {
   const project = await requireProject(req.user, req.params.id);
-  const data = { ...project.toObject(), ...req.validatedBody };
+  const previous = project.toObject();
+  const previousUsers = await projectUsers(project);
+  const data = { ...previous, ...req.validatedBody };
   await validateProject(data, req.user);
   Object.assign(project, req.validatedBody);
   await project.save();
   await Task.updateMany({ project: project._id }, { $set: { manager: project.manager } });
+  const changed = changedFields(previous, project, ["name", "description", "startDate", "endDate", "manager", "teams", "status"]);
+  if (changed.length) await recordActivity(req, { type: changed.includes("status") ? "project.status_changed" : "project.updated",
+    message: `${req.user.fullName} updated project “${project.name}”${changed.includes("status") ? ` to ${project.status}` : ""}.`,
+    recipients: [...previousUsers, ...await projectUsers(project)], project: project._id });
   res.json((await progress([await project.populate(populate)]))[0]);
 }
 async function deleteProject(req, res) {
-  await requireProject(req.user, req.params.id);
+  const project = await requireProject(req.user, req.params.id);
   if (await Task.exists({ project: req.params.id })) throw fail(409, "Delete or move the project's tasks first");
+  const recipients = await projectUsers(project);
   await Project.deleteOne({ _id: req.params.id });
+  await recordActivity(req, { type: "project.deleted", message: `${req.user.fullName} deleted project “${project.name}”.`, recipients, project: project._id });
   res.sendStatus(204);
 }
 module.exports = { getProjects, getProject, createProject, updateProject, deleteProject, progress };

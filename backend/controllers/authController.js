@@ -4,7 +4,10 @@ const cookie = require("../config/authCookie");
 const { sign } = require("../config/jwt");
 
 async function register(req, res) {
-  res.status(201).json(await User.create(req.validatedBody));
+  const user = await User.create(req.validatedBody);
+  await require("../services/activityService").recordActivity(req, { type: "user.created",
+    message: `${user.fullName} registered an Employee account.`, performedBy: user, targetUser: user._id });
+  res.status(201).json(user);
 }
 
 async function login(req, res) {
@@ -23,6 +26,7 @@ function me(req, res) {
 
 async function logout(req, res) {
   await User.updateOne({ _id: req.user.id }, { $inc: { authVersion: 1 } });
+  require("../realtime/server").disconnectUser(req.app, req.user.id);
   const { maxAge, ...options } = cookie.options();
   void maxAge;
   res.clearCookie(cookie.name, options);

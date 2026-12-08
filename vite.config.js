@@ -6,6 +6,13 @@ import { fileURLToPath, URL } from "node:url";
 export default defineConfig({
   server: {
     proxy: {
+      "/socket.io": {
+        target: "http://127.0.0.1:3000", ws: true, changeOrigin: true,
+        configure(proxy) {
+          proxy.on("proxyReq", request => request.removeHeader("origin"));
+          proxy.on("proxyReqWs", request => request.removeHeader("origin"));
+        },
+      },
       "/api": {
         target: "http://127.0.0.1:3000",
         changeOrigin: true,

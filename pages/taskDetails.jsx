@@ -1,3 +1,4 @@
+import TaskComments from "../src/components/TaskComments";
 import TaskSummarizer from "../src/components/TaskSummarizer";
 import { useProfile } from "../src/services/useProfile";
 import { useWorkspaceTasks } from "../src/services/useWorkspaceTasks";
@@ -153,6 +154,7 @@ function TaskDetail({ id }) {
           </dl>
         </Card>
       </div>
+      <TaskComments taskId={id} />
       {confirming && (
         <ConfirmDialog
           title="Delete task?"

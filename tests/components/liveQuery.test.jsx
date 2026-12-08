@@ -58,3 +58,15 @@ test("aborts pending work on unmount", () => {
   unmount();
   expect(signal.aborted).toBe(true);
 });
+
+test("a WebSocket event refreshes immediately and replaces an outstanding stale request", async () => {
+  let finish;
+  const load = vi.fn().mockImplementationOnce(() => new Promise(resolve => { finish = resolve; })).mockResolvedValue(["Socket update"]);
+  const { result } = renderHook(() => useLiveQuery(load));
+  const original = load.mock.calls[0][0];
+  await act(async () => window.dispatchEvent(new Event("pulseworks:workspace")));
+  expect(original.aborted).toBe(true); expect(load).toHaveBeenCalledTimes(2);
+  expect(result.current.data).toEqual(["Socket update"]);
+  await act(async () => finish(["Old result"]));
+  expect(result.current.data).toEqual(["Socket update"]);
+});

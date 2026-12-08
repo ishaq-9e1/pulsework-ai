@@ -9,12 +9,14 @@ process.env.EMPLOYEE_STORAGE = "mongo";
 process.env.CLIENT_ORIGIN ||= "http://127.0.0.1:5173";
 let database;
 let server;
+let io;
 let closing = false;
 
 async function stop() {
   if (closing) return;
   closing = true;
-  if (server) await new Promise((resolve) => server.close(resolve));
+  if (io) await new Promise(resolve => io.close(resolve));
+  else if (server) await new Promise(resolve => server.close(resolve));
   await mongoose.disconnect();
   if (database) await database.stop();
 }
@@ -28,7 +30,10 @@ async function start() {
   await require("../model/user").create({
     fullName: "Browser Assignee", role: "Admin", email: "assignee@example.test", password: "BrowserPass123",
   });
-  server = createApp().listen(3011, "127.0.0.1");
+  const app = createApp();
+  server = require("node:http").createServer(app);
+  io = require("../realtime/server").attachRealtime(server, app);
+  server.listen(3011, "127.0.0.1");
   await new Promise((resolve, reject) => {
     server.once("listening", resolve);
     server.once("error", reject);

@@ -36,6 +36,7 @@ function createApp() {
   app.use("/api/teams", require("./routes/teamRoutes"));
   app.use("/api/projects", require("./routes/projectRoutes"));
   app.use("/api/dashboard", require("./routes/dashboardRoutes"));
+  app.use("/api", require("./routes/activityRoutes"));
   app.use(notFound);
   app.use(errorHandler);
   return app;

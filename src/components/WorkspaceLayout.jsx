@@ -1,6 +1,7 @@
 import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
 import { useRef, useState } from "react";
 import { Menu, Plus, Search, ChevronRight } from "lucide-react";
+import Notifications from "./Notifications";
 import SideBar from "./SideBar";
 import SystemBanner from "./SystemBanner";
 import { Button } from "./ui/Button";
@@ -86,6 +87,7 @@ export default function WorkspaceLayout() {
                 <span>Create task</span>
               </Link>
             </Button>}
+            <Notifications />
             <Link
               to="/settings"
               className="avatar profile-avatar"

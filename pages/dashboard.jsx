@@ -1,3 +1,4 @@
+import ActivityFeed from "../src/components/ActivityFeed";
 import { Link } from "react-router-dom";
 import api from "../config/api";
 import { useProfile } from "../src/services/useProfile";
@@ -23,5 +24,6 @@ export default function Dashboard() {
       <Card className="gap-4 p-6"><h2>Upcoming tasks</h2>{data?.upcoming.map(task => <div key={task._id}><Link to={"/tasks/" + task._id}>{task.title}</Link><p>{task.assignedTo?.fullName || "Unassigned"} · {task.dueDate.slice(0, 10)}</p></div>)}{data && !data.upcoming.length && <p>No upcoming tasks.</p>}</Card>
       <Card className="gap-4 p-6"><h2>Project progress</h2>{data?.projects.map(project => <div key={project._id}><Link to={"/tasks?project=" + project._id}>{project.name}</Link><p>{project.completedTasks}/{project.totalTasks} completed · {project.progress}%</p><Progress value={project.progress} aria-label={project.name + " completion"} /></div>)}{data && !data.projects.length && <p>No projects assigned yet.</p>}</Card>
     </div>
+    <ActivityFeed />
   </>;
 }

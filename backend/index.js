@@ -7,11 +7,14 @@ const createApp = require("./app");
 async function start() {
   await connectDB();
   const port = Number(process.env.PORT || 3000);
-  const server = createApp().listen(port, () =>
+  const app = createApp();
+  const server = require("node:http").createServer(app);
+  const io = require("./realtime/server").attachRealtime(server, app);
+  server.listen(port, () =>
     console.log("PulseWorks backend: http://localhost:" + port),
   );
   function stop() {
-    server.close(async () => {
+    io.close(async () => {
       await mongoose.disconnect();
       process.exit(0);
     });
