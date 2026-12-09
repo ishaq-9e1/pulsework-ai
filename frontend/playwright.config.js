@@ -8,7 +8,7 @@ export default defineConfig({
   use: { baseURL: "http://127.0.0.1:5173", trace: "retain-on-failure" },
   webServer: [
     {
-      command: "node backend/tests/browserServer.cjs",
+      command: "node ../backend/tests/browserServer.cjs",
       url: "http://127.0.0.1:3011/api/health",
       timeout: 180000,
       reuseExistingServer: false,

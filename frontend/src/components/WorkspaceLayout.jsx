@@ -24,6 +24,7 @@ export default function WorkspaceLayout() {
         "/employees": "Employees",
         "/chat": "AI Chat",
         "/users": "Users",
+        "/logs": "Logs",
         "/settings": "Settings",
       }[pathname] || "Workspace";
   function closeMenu() {

@@ -15,6 +15,7 @@ const TaskDetails = lazy(() => import("../pages/taskDetails"));
 const Projects = lazy(() => import("../pages/projects"));
 const Team = lazy(() => import("../pages/team"));
 const Employees = lazy(() => import("../pages/employees"));
+const Logs = lazy(() => import("../pages/logs"));
 const Users = lazy(() => import("../pages/users"));
 const Chat = lazy(() => import("../pages/chat"));
 const Settings = lazy(() => import("../pages/settings"));
@@ -46,6 +47,7 @@ function App() {
             <Route path="/team" element={<Team />} />
             <Route path="/employees" element={<RoleGate roles={["Admin", "Manager"]}><Employees /></RoleGate>} />
             <Route path="/users" element={<RoleGate roles={["Admin"]}><Users /></RoleGate>} />
+            <Route path="/logs" element={<RoleGate roles={["Admin"]}><Logs /></RoleGate>} />
             <Route path="/chat" element={<Chat />} />
             <Route path="/settings" element={<Settings />} />
           </Route>

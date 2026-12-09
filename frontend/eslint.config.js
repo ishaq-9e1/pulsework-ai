@@ -6,7 +6,6 @@ import { defineConfig, globalIgnores } from "eslint/config";
 export default defineConfig([
   globalIgnores([
     "dist",
-    "backend/**",
     "test-results/**",
     "playwright-report/**",
   ]),

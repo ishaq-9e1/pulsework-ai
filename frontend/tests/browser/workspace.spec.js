@@ -145,7 +145,7 @@ test("management pages fit the viewport and navigation works without script erro
   await login(context);
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
-  for (const url of ["/dashboard", "/users", "/team", "/projects", "/tasks", "/tasks/new", "/employees", "/chat", "/settings"]) {
+  for (const url of ["/dashboard", "/users", "/team", "/projects", "/tasks", "/tasks/new", "/employees", "/chat", "/logs", "/settings"]) {
     await page.goto(url);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), url).toBe(true);

@@ -10,6 +10,7 @@ process.env.CLIENT_ORIGIN ||= "http://127.0.0.1:5173";
 let database;
 let server;
 let io;
+let logger;
 let closing = false;
 
 async function stop() {
@@ -17,6 +18,7 @@ async function stop() {
   closing = true;
   if (io) await new Promise(resolve => io.close(resolve));
   else if (server) await new Promise(resolve => server.close(resolve));
+  if (logger) await logger.shutdown();
   await mongoose.disconnect();
   if (database) await database.stop();
 }
@@ -30,7 +32,8 @@ async function start() {
   await require("../model/user").create({
     fullName: "Browser Assignee", role: "Admin", email: "assignee@example.test", password: "BrowserPass123",
   });
-  const app = createApp();
+  logger = require("../config/logger").createLogger({ transports: [] });
+  const app = createApp({ logger });
   server = require("node:http").createServer(app);
   io = require("../realtime/server").attachRealtime(server, app);
   server.listen(3011, "127.0.0.1");

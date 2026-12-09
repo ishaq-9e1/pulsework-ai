@@ -2,6 +2,17 @@
 
 A MERN workspace with MongoDB user, team, project and task management; cookie-based JWT authentication; Admin, Manager and Employee permissions; Cloudinary profile photos; and Gemini chat and task summaries; and authenticated Socket.IO notifications and activity feeds.
 
+## Project structure
+
+```text
+pulseworkai/
+├── frontend/   # React, pages, components, frontend tests and Vite configuration
+├── backend/    # Express, MongoDB models, APIs, Socket.IO, logs and backend tests
+└── README.md
+```
+
+Each application has its own `package.json`, lockfile, dependencies and capital-D `Dockerfile`.
+
 ## Run locally
 
 The backend reads `backend/.env`. The frontend uses the same-origin `/api` development proxy, so it also works if Vite chooses another available port.
@@ -14,7 +25,9 @@ cp -n .env.example .env
 npm run dev
 
 # Frontend terminal, from the project root
+cd frontend
 npm ci
+cp -n .env.example .env
 npm run dev
 ```
 
@@ -122,18 +135,58 @@ For Task 11, use **Settings → Profile image** to upload JPG/JPEG/PNG/WEBP up t
 
 For Task 12, register/sign in and show the User document's bcrypt hash instead of a plain password. Passwords are never returned by the API. Import **backend/postman/Auth.postman_collection.json** to demonstrate registration, duplicate email, password verification, JWT expiry, protected requests and token tampering. The JWT now travels in the Task 13 cookie.
 
+## Winston logging and the Logs tab
+
+Sign in as **Admin** and open **Management → Logs**. The page displays recent HTTP requests, errors, sign-in outcomes and Socket.IO connection/disconnection events. Search by event, route or request ID; filter INFO/WARN/ERROR/DEBUG; expand **View details**; or click **Refresh logs**. The page also refreshes automatically. Manager and Employee accounts cannot open the Logs page or its API.
+
+The viewer shows the latest 500 entries from the current backend process and returns at most 100 matching entries at once. Restarting the server clears this recent buffer; the rotating files keep saved history. Successful log-view requests are omitted from request logging to avoid the viewer filling its own list. Failed or forbidden access is still logged.
+
+Winston writes JSON records to the terminal and to:
+
+- `backend/logs/application-YYYY-MM-DD.log` — application, request and connection logs.
+- `backend/logs/error-YYYY-MM-DD.log` — errors only.
+
+Files rotate daily or at 5 MB, keeping seven files per stream. The `logs` directory is ignored by Git. Change `LOG_LEVEL=info` in `backend/.env` to `warn`, `error` or `debug` to control verbosity. Logging runs automatically when starting the backend normally; tests are quiet unless explicitly configured to capture logs.
+
+Requests receive an `X-Request-Id` response header. The same ID links `http.request`, `http.error` and authentication entries; HTTP logs include method, route template, status and duration. Request bodies, query values, passwords, cookies, Authorization headers, AI prompts and uploaded files are excluded. Error records retain safe error types/codes and source locations rather than raw exception messages. Sensitive metadata and configured secrets are additionally redacted by the logger.
+
+To demonstrate, open Logs as Admin, make a normal request, then try a wrong password in another browser profile. Filter WARN to show `auth.login_failed` and its 401 request, and INFO to show successful requests or `socket.connected`. Open browser Network response headers to match `X-Request-Id` with **View details**. Errors from failed backend operations go into both application and error files. The API is `GET /api/logs?level=warn&search=auth&limit=100` and is Admin-only.
+
+## Dockerfiles
+
+The two capital-D Dockerfiles build each app independently:
+
+```sh
+docker build -t pulseworks-backend ./backend
+docker build -t pulseworks-frontend ./frontend
+```
+
+The backend image runs Express and Socket.IO on port 3000 as a non-root user. Supply its credentials at runtime with `--env-file backend/.env`; `.env`, local dependencies, logs and tests are excluded from the build context. Keep MongoDB separate from the image.
+
+The frontend image builds React and serves it through Nginx on port 80. It forwards `/api` and `/socket.io` to a backend container named `backend` on the same Docker network, including WebSocket upgrade headers and React route fallbacks.
+
+For a local Docker Desktop demonstration using the existing MongoDB on your Mac:
+
+```sh
+docker network create pulseworks
+docker run -d --name backend --network pulseworks --env-file backend/.env -e MONGODB_URI=mongodb://host.docker.internal:27017/pulseworksDB -e NODE_ENV=development -e CLIENT_ORIGIN=http://localhost:8080 -v pulseworks-logs:/app/logs pulseworks-backend
+docker run -d --name frontend --network pulseworks -p 8080:80 pulseworks-frontend
+```
+
+Open `http://localhost:8080`. The local HTTP example sets `NODE_ENV=development` so login cookies work without HTTPS. For deployment, use HTTPS, `NODE_ENV=production`, the correct `CLIENT_ORIGIN`, and your production MongoDB URI. The `.env` file stays outside both images.
+
 ## Verification
 
 ```sh
 npm --prefix backend test
-npm test
-npm run test:components
-npm run lint
-npm run build
-npm run test:ui
+npm --prefix frontend test
+npm --prefix frontend run test:components
+npm --prefix frontend run lint
+npm --prefix frontend run build
+npm --prefix frontend run test:ui
 ```
 
-Backend and browser tests use temporary MongoDB databases. Backend unit tests simulate Cloudinary and Gemini failures; Postman collections can exercise the configured live providers. Browser tests require Playwright Chromium (`npx playwright install chromium`) and free test ports 3011/5173; they verify CRUD, cookie behavior, role workflows, live updates and desktop/tablet/mobile layouts. Stop a development frontend on 5173 before running those browser tests. No tests erase the local demonstration database.
+Backend and browser tests use temporary MongoDB databases. Run the verification commands above from the repository root. Backend unit tests simulate Cloudinary and Gemini failures; Postman collections can exercise the configured live providers. Browser tests require Playwright Chromium (`npx playwright install chromium`) and free test ports 3011/5173; they verify CRUD, cookie behavior, role workflows, live updates and desktop/tablet/mobile layouts. Stop a development frontend on 5173 before running those browser tests. No tests erase the local demonstration database.
 
 Do not export filled Postman credentials or session variables into Git. Changes should be reviewed locally and pushed only with the owner's approval.
 

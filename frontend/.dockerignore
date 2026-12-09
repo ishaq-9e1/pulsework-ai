@@ -1,0 +1,15 @@
+node_modules
+**/node_modules
+.env
+.env.*
+dist
+dist-ssr
+test-results
+playwright-report
+tests
+coverage
+*.log
+.git
+.DS_Store
+Dockerfile
+.dockerignore

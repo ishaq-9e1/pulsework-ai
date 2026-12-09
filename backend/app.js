@@ -4,9 +4,11 @@ const helmetConfig = require("./config/helmetConfig");
 const corsConfig = require("./corsConfig");
 const { rejectOperatorKeys } = require("./middleware/validate");
 const { notFound, errorHandler } = require("./middleware/errorHandler");
-function createApp() {
+function createApp(options = {}) {
   const app = express();
+  app.locals.logger = options.logger || require("./config/logger").logger;
   app.disable("x-powered-by");
+  app.use(require("./middleware/requestLogger").requestLogger);
   app.use(helmetConfig);
   app.use(cors(corsConfig()));
   app.use(express.json({ limit: "32kb" }));
@@ -37,6 +39,7 @@ function createApp() {
   app.use("/api/projects", require("./routes/projectRoutes"));
   app.use("/api/dashboard", require("./routes/dashboardRoutes"));
   app.use("/api", require("./routes/activityRoutes"));
+  app.use("/api", require("./routes/logRoutes"));
   app.use(notFound);
   app.use(errorHandler);
   return app;

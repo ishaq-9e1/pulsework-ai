@@ -52,6 +52,7 @@ test("Employee navigation and direct Admin page access are restricted", async ()
   open("/users");
   expect(await screen.findByRole("heading", { name: "Access restricted" })).toBeInTheDocument();
   expect(screen.queryByRole("link", { name: "Users", exact: true })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Logs", exact: true })).not.toBeInTheDocument();
   expect(screen.queryByRole("link", { name: "Employees", exact: true })).not.toBeInTheDocument();
   expect(screen.queryByRole("link", { name: "Create task", exact: true })).not.toBeInTheDocument();
 });

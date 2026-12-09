@@ -3,6 +3,7 @@ function corsConfig(
 ) {
   return {
     credentials: true,
+    exposedHeaders: ["X-Request-Id"],
     origin(origin, callback) {
       if (!origin || origin === allowedOrigin) return callback(null, true);
       const error = new Error("This origin is not allowed");

@@ -7,6 +7,7 @@ import {
   FolderKanban,
   Users,
   Settings,
+  ScrollText,
   X,
 } from "lucide-react";
 import { initials } from "../services/profileService";
@@ -90,6 +91,7 @@ function SideBar({ open = false, onNavigate, profile = {} }) {
           Employees
         </NavLink>}
         {profile.role === "Admin" && <NavLink to="/users" onClick={onNavigate}><Users size={18} />Users</NavLink>}
+        {profile.role === "Admin" && <NavLink to="/logs" onClick={onNavigate}><ScrollText size={18} />Logs</NavLink>}
         <NavLink to="/settings" onClick={onNavigate}>
           <Settings size={18} />
           Settings

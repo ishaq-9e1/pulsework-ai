@@ -524,3 +524,4 @@
 .task-comments { margin-top: 24px; }
 .comment-body { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 6px; }
 @media (max-width: 600px) { .notification-panel { position: fixed; top: 124px; right: 12px; } }
+.log-details { max-width: min(440px, 70vw); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; padding: 12px 0; }
