@@ -81,8 +81,8 @@ Vercel and Render default domains are different sites. Browsers that block third
 
 - Production frontend origin is validated as an exact HTTPS origin, shared by Express CORS and Socket.IO.
 - Secure HttpOnly `SameSite=None` cookies in production; local cookies retain `SameSite=Lax` and work over local HTTP.
-- One reverse-proxy hop is trusted only when `TRUST_PROXY=1`; production application requests require HTTPS, while internal health probes remain available.
+- One reverse-proxy hop is trusted on Render automatically through its built-in `RENDER=true` flag, or elsewhere when `TRUST_PROXY=1`; production application requests require HTTPS, while internal health probes remain available.
 - Targeted deployment tests cover cookie flags, origin rejection, preflight, proxy/HTTPS handling, readiness and Socket.IO authentication/origin restrictions.
-- 66 Jest cases and 51 backend regression cases pass after preparation. Actual Render URLs, Atlas connection and deployed end-to-end results must be verified after publishing.
+- 66 Jest cases and 52 backend regression cases pass after preparation. Actual Render URLs, Atlas connection and deployed end-to-end results must be verified after publishing.
 
 References: [Render Express deployment](https://render.com/docs/deploy-node-express-app), [Render Atlas connections](https://render.com/docs/connect-to-mongodb-atlas), [Render Blueprints](https://render.com/docs/blueprint-spec), [Render WebSockets](https://render.com/docs/websocket), [Vercel SPA rewrites](https://vercel.com/docs/project-configuration/vercel-json#rewrites).

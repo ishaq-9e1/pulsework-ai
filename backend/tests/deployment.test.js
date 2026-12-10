@@ -8,8 +8,8 @@ const { frontendOrigin } = require("../config/deployment");
 const cookie = require("../config/authCookie");
 const createApp = require("../app");
 const origin = "https://pulsework-ai-pied.vercel.app";
-const original = { NODE_ENV: process.env.NODE_ENV, CLIENT_ORIGIN: process.env.CLIENT_ORIGIN, TRUST_PROXY: process.env.TRUST_PROXY, LOG_ENABLED: process.env.LOG_ENABLED };
-before(() => { Object.assign(process.env, { NODE_ENV: "production", CLIENT_ORIGIN: origin, TRUST_PROXY: "1", LOG_ENABLED: "false" }); });
+const original = { NODE_ENV: process.env.NODE_ENV, CLIENT_ORIGIN: process.env.CLIENT_ORIGIN, TRUST_PROXY: process.env.TRUST_PROXY, LOG_ENABLED: process.env.LOG_ENABLED, RENDER: process.env.RENDER };
+before(() => { delete process.env.RENDER; Object.assign(process.env, { NODE_ENV: "production", CLIENT_ORIGIN: origin, TRUST_PROXY: "1", LOG_ENABLED: "false" }); });
 after(() => { for (const [key, value] of Object.entries(original)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; } });
 
 test("production cookies are HttpOnly, Secure, SameSite=None and expire after one hour", () => {
@@ -75,4 +75,18 @@ test("Socket.IO permits the same exact production origin and rejects unrelated o
     try { const [error] = await once(socket, "connect_error"); assert.equal(error.data.code, "UNAUTHENTICATED"); }
     finally { socket.disconnect(); }
   } finally { await new Promise(resolve => io.close(resolve)); }
+});
+
+test("Render automatically trusts its TLS proxy when TRUST_PROXY is absent or copied as zero", async () => {
+  process.env.RENDER = "true";
+  try {
+    for (const value of [undefined, "0"]) {
+      if (value === undefined) delete process.env.TRUST_PROXY;
+      else process.env.TRUST_PROXY = value;
+      const app = createApp();
+      assert.equal(app.get("trust proxy"), 1);
+      await request(app).get("/").set("X-Forwarded-Proto", "https").expect(200);
+      await request(app).get("/").expect(400);
+    }
+  } finally { delete process.env.RENDER; process.env.TRUST_PROXY = "1"; }
 });

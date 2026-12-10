@@ -11,7 +11,7 @@ function frontendOrigin() {
 function configureDeployment(app) {
   frontendOrigin();
   // Render terminates TLS at its reverse proxy. Trust one hop, never arbitrary chains.
-  app.set("trust proxy", process.env.TRUST_PROXY === "1" ? 1 : false);
+  app.set("trust proxy", process.env.RENDER === "true" || process.env.TRUST_PROXY === "1" ? 1 : false);
   if (process.env.NODE_ENV === "production") app.use((req, res, next) => {
     // Render's internal health probes can use HTTP; application traffic must use HTTPS.
     if (!req.secure && !["/api/health", "/health"].includes(req.path))
