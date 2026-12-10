@@ -1,0 +1,112 @@
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {
+    "mongodb": {
+      "name": "mongodb",
+      "severity": "critical",
+      "isDirect": false,
+      "via": [
+        {
+          "source": 1252398,
+          "name": "mongodb",
+          "dependency": "mongodb",
+          "title": "MongoDB Node.js driver SRV validation can redirect database traffic outside the expected domain",
+          "url": "https://github.com/advisories/GHSA-qmhq-mh7j-xr7c",
+          "severity": "critical",
+          "cwe": [
+            "CWE-180"
+          ],
+          "cvss": {
+            "score": 0,
+            "vectorString": null
+          },
+          "range": ">=3.3.3 <7.8.0"
+        },
+        {
+          "source": 1252399,
+          "name": "mongodb",
+          "dependency": "mongodb",
+          "title": "MongoDB Node.js driver timeout can expose other users\u2019 database replies",
+          "url": "https://github.com/advisories/GHSA-77w5-j825-v4qm",
+          "severity": "high",
+          "cwe": [
+            "CWE-226"
+          ],
+          "cvss": {
+            "score": 0,
+            "vectorString": null
+          },
+          "range": ">=7.0.0 <7.8.0"
+        }
+      ],
+      "effects": [
+        "mongodb-memory-server-core"
+      ],
+      "range": ">=3.3.3 <7.8.0 || >=7.0.0 <7.8.0",
+      "nodes": [
+        "node_modules/mongodb-memory-server-core/node_modules/mongodb"
+      ],
+      "fixAvailable": {
+        "name": "mongodb-memory-server",
+        "version": "12.0.0",
+        "isSemVerMajor": true
+      }
+    },
+    "mongodb-memory-server": {
+      "name": "mongodb-memory-server",
+      "severity": "critical",
+      "isDirect": true,
+      "via": [
+        "mongodb-memory-server-core"
+      ],
+      "effects": [],
+      "range": "6.3.3 - 10.4.3 || 11.3.0-beta.1 - 11.5.0",
+      "nodes": [
+        "node_modules/mongodb-memory-server"
+      ],
+      "fixAvailable": {
+        "name": "mongodb-memory-server",
+        "version": "12.0.0",
+        "isSemVerMajor": true
+      }
+    },
+    "mongodb-memory-server-core": {
+      "name": "mongodb-memory-server-core",
+      "severity": "critical",
+      "isDirect": false,
+      "via": [
+        "mongodb"
+      ],
+      "effects": [
+        "mongodb-memory-server"
+      ],
+      "range": "6.3.3 - 10.4.3 || 11.3.0-beta.1 - 11.5.0",
+      "nodes": [
+        "node_modules/mongodb-memory-server-core"
+      ],
+      "fixAvailable": {
+        "name": "mongodb-memory-server",
+        "version": "12.0.0",
+        "isSemVerMajor": true
+      }
+    }
+  },
+  "metadata": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 3,
+      "total": 3
+    },
+    "dependencies": {
+      "prod": 192,
+      "dev": 59,
+      "optional": 0,
+      "peer": 0,
+      "peerOptional": 0,
+      "total": 250
+    }
+  }
+}

@@ -23,7 +23,7 @@ async function stop() {
   if (database) await database.stop();
 }
 async function start() {
-  database = await MongoMemoryServer.create();
+  database = await MongoMemoryServer.create({ binary: { version: require("../package.json").config.mongodbMemoryServer.version } });
   await connectDB(database.getUri());
   await require("../model/employee").create({
     name: "Aarav Mehta",

@@ -178,7 +178,7 @@ Open `http://localhost:8080`. The local HTTP example sets `NODE_ENV=development`
 ## Verification
 
 ```sh
-npm --prefix backend test
+npm --prefix backend run test:all
 npm --prefix frontend test
 npm --prefix frontend run test:components
 npm --prefix frontend run lint
@@ -220,3 +220,21 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 </details>
+
+## Task 17: automated testing and dependency audit
+
+The backend now uses Jest and Supertest for 66 authentication, Admin User CRUD and profile-image cases. Each suite uses an isolated MongoDB Memory Server, resets collections between cases and mocks Cloudinary. Existing backend regression tests remain available.
+
+From the project root:
+
+```sh
+npm --prefix backend test
+npm --prefix backend run test:report -- --coverage
+npm --prefix backend run test:regression
+npm --prefix backend audit
+npm --prefix backend audit --omit=dev
+```
+
+Use Node 24.9 or newer for Jest's native ESM dependency support. The test script enables VM modules; the Node experimental notice is expected. The test MongoDB binary is pinned to 8.2.6 for repeatability. First-time installation needs access to MongoDB's binary download service. Tests never connect to the development or Atlas database or read `backend/.env`.
+
+See [the Task 17 submission report](backend/reports/task17/README.md) for test results, coverage, audit findings, fixes and remaining vulnerabilities.

@@ -1,0 +1,295 @@
+{
+  "success": true,
+  "numTotalTestSuites": 3,
+  "numPassedTestSuites": 3,
+  "numFailedTestSuites": 0,
+  "numTotalTests": 66,
+  "numPassedTests": 66,
+  "numFailedTests": 0,
+  "numPendingTests": 0,
+  "verifiedOn": "2026-12-10",
+  "suites": [
+    {
+      "file": "adminUsers.test.js",
+      "status": "passed",
+      "tests": [
+        {
+          "name": "Admin User CRUD creates a Employee account with a hashed password",
+          "status": "passed"
+        },
+        {
+          "name": "Admin User CRUD creates a Manager account with a hashed password",
+          "status": "passed"
+        },
+        {
+          "name": "Admin User CRUD creates a Admin account with a hashed password",
+          "status": "passed"
+        },
+        {
+          "name": "Admin User CRUD lists users and reads one user without exposing internal fields",
+          "status": "passed"
+        },
+        {
+          "name": "Admin User CRUD updates profile fields and password, preserving the hash when unrelated fields change",
+          "status": "passed"
+        },
+        {
+          "name": "Admin User CRUD deletes an unreferenced user and prevents further reads and authentication",
+          "status": "passed"
+        },
+        {
+          "name": "Admin User CRUD rejects duplicate emails during creation and updates without overwriting users",
+          "status": "passed"
+        },
+        {
+          "name": "Admin User CRUD rejects missing name on creation",
+          "status": "passed"
+        },
+        {
+          "name": "Admin User CRUD rejects bad email on creation",
+          "status": "passed"
+        },
+        {
+          "name": "Admin User CRUD rejects short password on creation",
+          "status": "passed"
+        },
+        {
+          "name": "Admin User CRUD rejects unknown role on creation",
+          "status": "passed"
+        },
+        {
+          "name": "Admin User CRUD rejects operator injection on creation",
+          "status": "passed"
+        },
+        {
+          "name": "Admin User CRUD rejects XSS on creation",
+          "status": "passed"
+        },
+        {
+          "name": "Admin User CRUD rejects unknown field on creation",
+          "status": "passed"
+        },
+        {
+          "name": "Admin User CRUD rejects invalid updates 0 without changing the account",
+          "status": "passed"
+        },
+        {
+          "name": "Admin User CRUD rejects invalid updates 1 without changing the account",
+          "status": "passed"
+        },
+        {
+          "name": "Admin User CRUD rejects invalid updates 2 without changing the account",
+          "status": "passed"
+        },
+        {
+          "name": "Admin User CRUD rejects invalid updates 3 without changing the account",
+          "status": "passed"
+        },
+        {
+          "name": "Admin User CRUD rejects invalid updates 4 without changing the account",
+          "status": "passed"
+        },
+        {
+          "name": "Admin User CRUD get validates IDs and missing records",
+          "status": "passed"
+        },
+        {
+          "name": "Admin User CRUD put validates IDs and missing records",
+          "status": "passed"
+        },
+        {
+          "name": "Admin User CRUD delete validates IDs and missing records",
+          "status": "passed"
+        },
+        {
+          "name": "Authentication and role authorization blocks anonymous from managing other users",
+          "status": "passed"
+        },
+        {
+          "name": "Authentication and role authorization blocks Manager from managing other users",
+          "status": "passed"
+        },
+        {
+          "name": "Authentication and role authorization blocks Employee from managing other users",
+          "status": "passed"
+        },
+        {
+          "name": "Authentication and role authorization role changes apply immediately to existing JWTs",
+          "status": "passed"
+        },
+        {
+          "name": "Authentication and role authorization deactivation blocks existing JWTs and inactive users are absent from the assignee directory",
+          "status": "passed"
+        },
+        {
+          "name": "Authentication and role authorization Admin cannot delete, deactivate or demote their own account",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "auth.test.js",
+      "status": "passed",
+      "tests": [
+        {
+          "name": "Registration persists an Employee with a bcrypt hash and returns no secrets",
+          "status": "passed"
+        },
+        {
+          "name": "Registration rejects missing name without creating an account",
+          "status": "passed"
+        },
+        {
+          "name": "Registration rejects invalid email without creating an account",
+          "status": "passed"
+        },
+        {
+          "name": "Registration rejects short password without creating an account",
+          "status": "passed"
+        },
+        {
+          "name": "Registration rejects oversized password without creating an account",
+          "status": "passed"
+        },
+        {
+          "name": "Registration rejects HTML name without creating an account",
+          "status": "passed"
+        },
+        {
+          "name": "Registration rejects MongoDB operator without creating an account",
+          "status": "passed"
+        },
+        {
+          "name": "Registration rejects extra field without creating an account",
+          "status": "passed"
+        },
+        {
+          "name": "Registration rejects Manager escalation without creating an account",
+          "status": "passed"
+        },
+        {
+          "name": "Registration rejects Admin escalation without creating an account",
+          "status": "passed"
+        },
+        {
+          "name": "Registration rejects duplicate emails case-insensitively",
+          "status": "passed"
+        },
+        {
+          "name": "Login and authentication issues an HttpOnly JWT cookie, supports cookie and Bearer authentication, and omits secrets",
+          "status": "passed"
+        },
+        {
+          "name": "Login and authentication rejects wrong password with the same generic error",
+          "status": "passed"
+        },
+        {
+          "name": "Login and authentication rejects unknown email with the same generic error",
+          "status": "passed"
+        },
+        {
+          "name": "Login and authentication rejects invalid login input 0",
+          "status": "passed"
+        },
+        {
+          "name": "Login and authentication rejects invalid login input 1",
+          "status": "passed"
+        },
+        {
+          "name": "Login and authentication rejects invalid login input 2",
+          "status": "passed"
+        },
+        {
+          "name": "Login and authentication rejects absent authentication",
+          "status": "passed"
+        },
+        {
+          "name": "Login and authentication rejects malformed authentication",
+          "status": "passed"
+        },
+        {
+          "name": "Login and authentication rejects expired authentication",
+          "status": "passed"
+        },
+        {
+          "name": "Login and authentication rejects forged authentication",
+          "status": "passed"
+        },
+        {
+          "name": "Login and authentication rejects missing expiry authentication",
+          "status": "passed"
+        },
+        {
+          "name": "Login and authentication rejects wrong issuer authentication",
+          "status": "passed"
+        },
+        {
+          "name": "Login and authentication rejects invalid subject authentication",
+          "status": "passed"
+        },
+        {
+          "name": "Login and authentication rejects a malformed Bearer header even when a valid cookie exists",
+          "status": "passed"
+        },
+        {
+          "name": "Login and authentication inactive accounts cannot log in or reuse an old JWT",
+          "status": "passed"
+        },
+        {
+          "name": "Login and authentication a deleted account cannot reuse a signed JWT",
+          "status": "passed"
+        },
+        {
+          "name": "Logout clears the cookie and revokes the previous cookie and Bearer token on the server",
+          "status": "passed"
+        },
+        {
+          "name": "Logout requires authentication",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "profileImages.test.js",
+      "status": "passed",
+      "tests": [
+        {
+          "name": "Multer validates a real image and stores the mocked secure URL and public ID in MongoDB",
+          "status": "passed"
+        },
+        {
+          "name": "replacement deletes the previous Cloudinary image and deletion clears MongoDB",
+          "status": "passed"
+        },
+        {
+          "name": "rejects invalid extension before contacting Cloudinary",
+          "status": "passed"
+        },
+        {
+          "name": "rejects invalid signature before contacting Cloudinary",
+          "status": "passed"
+        },
+        {
+          "name": "rejects invalid MIME mismatch before contacting Cloudinary",
+          "status": "passed"
+        },
+        {
+          "name": "rejects invalid oversized before contacting Cloudinary",
+          "status": "passed"
+        },
+        {
+          "name": "upload and delete require authentication",
+          "status": "passed"
+        },
+        {
+          "name": "provider failures leave the existing image unchanged and return a safe error",
+          "status": "passed"
+        },
+        {
+          "name": "database update failure cleans up the new Cloudinary image",
+          "status": "passed"
+        }
+      ]
+    }
+  ]
+}
