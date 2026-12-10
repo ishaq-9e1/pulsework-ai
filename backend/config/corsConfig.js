@@ -1,5 +1,5 @@
 function corsConfig(
-  allowedOrigin = process.env.CLIENT_ORIGIN || "http://localhost:5173",
+  allowedOrigin = require("./deployment").frontendOrigin(),
 ) {
   return {
     credentials: true,

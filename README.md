@@ -238,3 +238,9 @@ npm --prefix backend audit --omit=dev
 Use Node 24.9 or newer for Jest's native ESM dependency support. The test script enables VM modules; the Node experimental notice is expected. The test MongoDB binary is pinned to 8.2.6 for repeatability. First-time installation needs access to MongoDB's binary download service. Tests never connect to the development or Atlas database or read `backend/.env`.
 
 See [the Task 17 submission report](backend/reports/task17/README.md) for test results, coverage, audit findings, fixes and remaining vulnerabilities.
+
+## Render deployment preparation
+
+The repository-root `render.yaml` prepares the Node backend for Render with `backend` as its root directory. The approved frontend origin is `https://pulsework-ai-pied.vercel.app`. Production requests require HTTPS, cookies use HttpOnly/Secure/SameSite=None, and CORS and Socket.IO share the exact approved origin.
+
+Follow [the Render deployment guide](docs/RENDER_DEPLOYMENT.md) to connect Atlas, enter runtime secrets, deploy the backend and set `VITE_API_URL` in Vercel. Render account access and production secrets are still required; this configuration alone does not publish a backend.

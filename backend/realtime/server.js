@@ -13,7 +13,7 @@ function disconnectUser(app, id, reason = "session-ended") {
 }
 function attachRealtime(server, app) {
   const log = app.locals.logger;
-  const origin = process.env.CLIENT_ORIGIN || "http://localhost:5173";
+  const origin = require("../config/deployment").frontendOrigin();
   const io = new Server(server, {
     cors: { origin, credentials: true },
     allowRequest(req, done) {

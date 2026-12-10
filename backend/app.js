@@ -10,6 +10,7 @@ function createApp(options = {}) {
   app.disable("x-powered-by");
   app.use(require("./middleware/requestLogger").requestLogger);
   app.use(helmetConfig);
+  require("./config/deployment").configureDeployment(app);
   app.use(cors(corsConfig()));
   app.use(express.json({ limit: "32kb" }));
   app.use(require("cookie-parser")());
@@ -21,8 +22,8 @@ function createApp(options = {}) {
     }),
   );
   app.get(["/api/health", "/health"], (req, res) =>
-    res.json({
-      status: "ok",
+    res.status(require("mongoose").connection.readyState === 1 ? 200 : 503).json({
+      status: require("mongoose").connection.readyState === 1 ? "ok" : "unavailable",
       database:
         require("mongoose").connection.readyState === 1
           ? "connected"
