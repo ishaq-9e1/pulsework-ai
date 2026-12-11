@@ -244,3 +244,9 @@ See [the Task 17 submission report](backend/reports/task17/README.md) for test r
 The repository-root `render.yaml` prepares the Node backend for Render with `backend` as its root directory. The approved frontend origin is `https://pulsework-ai-pied.vercel.app`. Production requests require HTTPS, cookies use HttpOnly/Secure/SameSite=None, and CORS and Socket.IO share the exact approved origin.
 
 Follow [the Render deployment guide](docs/RENDER_DEPLOYMENT.md) to connect Atlas, enter runtime secrets, deploy the backend and set `VITE_API_URL` in Vercel. Render account access and production secrets are still required; this configuration alone does not publish a backend.
+
+## Task 19: GitHub Actions and Snyk
+
+[PulseWorks CI](https://github.com/ishaq-9e1/pulsework-ai/actions/workflows/ci.yml) runs Jest API tests with coverage, backend regressions, frontend tests/lint/build and separate Snyk dependency scans for both applications on pushes and pull requests. Set `SNYK_TOKEN` in GitHub repository Actions secrets; test jobs generate their own JWT secret. Failures stop the relevant job, and Jest/coverage/Snyk reports are available as run artifacts.
+
+See [the setup and mentor demonstration guide](docs/TASK19_CI.md) for secret configuration, failure handling, reports and screenshots.
