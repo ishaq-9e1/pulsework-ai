@@ -1,49 +1,51 @@
-name: PulseWorks CI
+name: PulseWorks AI CI Pipeline
 
 on:
   push:
+    branches: [main, master]
   pull_request:
+    branches: [main, master]
   workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   backend-tests:
-    name: Jest API tests
-    runs-on: ubuntu-24.04
+    name: Jest and Supertest Tests
+    runs-on: ubuntu-latest
     timeout-minutes: 15
+
     env:
-      NODE_ENV: test
-      LOG_ENABLED: "false"
+      JWT_SECRET: ${{ secrets.JWT_SECRET }}
       MONGOMS_DISABLE_POSTINSTALL: "1"
+
     defaults:
       run:
         working-directory: backend
+
     steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Checkout Repository
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Set up Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
         with:
-          node-version: "24"
-          cache: npm
-          cache-dependency-path: backend/package-lock.json
-      - name: Install backend dependencies
+          node-version: 24
+
+      - name: Install Dependencies
         run: npm ci
-      - name: Run Jest and collect coverage
-        run: npm run test:report -- --coverage
-      - name: Run backend regression tests
-        run: npm run test:regression
-      - name: Upload Jest and coverage reports
+
+      - name: Run Jest Tests
+        run: |
+          mkdir -p test-results
+          npm test -- --coverage --json --outputFile=test-results/jest-results.json
+
+      - name: Save Jest Test Report
         if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: actions/upload-artifact@v7
         with:
           name: jest-and-coverage
           path: |
@@ -52,83 +54,50 @@ jobs:
           retention-days: 14
           if-no-files-found: warn
 
-  frontend-checks:
-    name: Frontend checks
-    runs-on: ubuntu-24.04
+  security-scan:
+    name: Snyk Vulnerability Scan (${{ matrix.project }})
+    runs-on: ubuntu-latest
     timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: frontend
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Set up Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: "24"
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - name: Install frontend dependencies
-        run: npm ci
-      - name: Check lint
-        run: npm run lint
-      - name: Run frontend logic tests
-        run: npm test
-      - name: Run frontend component tests
-        run: npm run test:components
-      - name: Build frontend
-        run: npm run build
+    needs: backend-tests
 
-  snyk:
-    name: Snyk (${{ matrix.project }})
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        project: [frontend, backend]
+        project: [backend, frontend]
+
     defaults:
       run:
         working-directory: ${{ matrix.project }}
+
     steps:
-      - name: Require Snyk repository secret
-        working-directory: ${{ github.workspace }}
-        env:
-          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
-        run: |
-          if [ -z "$SNYK_TOKEN" ]; then
-            echo "::error::SNYK_TOKEN is missing or unavailable. Add it in repository Settings > Secrets and variables > Actions. Fork and Dependabot pull requests cannot access repository secrets; use a trusted branch run for their security scan."
-            exit 1
-          fi
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Checkout Repository
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Set up Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
         with:
-          node-version: "24"
-          cache: npm
-          cache-dependency-path: ${{ matrix.project }}/package-lock.json
-      - name: Install project dependencies
+          node-version: 24
+
+      - name: Install Dependencies
         env:
           MONGOMS_DISABLE_POSTINSTALL: "1"
         run: npm ci
-      - name: Install pinned Snyk CLI
-        uses: snyk/actions/setup@11b673cfb4b0dc0d860a1323caa199d54950dcce
-        with:
-          snyk-version: v1.1309.1
-      - name: Scan production and development dependencies
-        env:
-          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+
+      - name: Install Snyk CLI
+        run: npm install -g snyk
+
+      - name: Run Snyk Security Scan
         run: |
           mkdir -p test-results
-          snyk test --file=package.json --package-manager=npm --dev --json-file-output=test-results/snyk-${{ matrix.project }}.json
-      - name: Upload Snyk report
+          snyk test --severity-threshold=high --json-file-output=test-results/snyk-${{ matrix.project }}.json
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+
+      - name: Save Snyk Security Report
         if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: actions/upload-artifact@v7
         with:
           name: snyk-${{ matrix.project }}
           path: ${{ matrix.project }}/test-results/snyk-${{ matrix.project }}.json

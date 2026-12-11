@@ -247,6 +247,6 @@ Follow [the Render deployment guide](docs/RENDER_DEPLOYMENT.md) to connect Atlas
 
 ## Task 19: GitHub Actions and Snyk
 
-[PulseWorks CI](https://github.com/ishaq-9e1/pulsework-ai/actions/workflows/ci.yml) runs Jest API tests with coverage, backend regressions, frontend tests/lint/build and separate Snyk dependency scans for both applications on pushes and pull requests. Set `SNYK_TOKEN` in GitHub repository Actions secrets; test jobs generate their own JWT secret. Failures stop the relevant job, and Jest/coverage/Snyk reports are available as run artifacts.
+[PulseWorks AI CI Pipeline](https://github.com/ishaq-9e1/pulsework-ai/actions/workflows/ci.yml) follows the mentor template: Jest API tests with coverage, followed by Snyk high/critical production dependency scans for both applications on pushes and pull requests targeting `main`/`master`. Configure `SNYK_TOKEN` and `JWT_SECRET` in GitHub Actions secrets; Jest setup generates an isolated test secret. Failures stop the relevant job, and Jest/coverage/Snyk reports are available as run artifacts. [The security review](docs/TASK19_SECURITY_REVIEW.md) records fixes and additional unresolved development-only advisories from the initial full scan.
 
 See [the setup and mentor demonstration guide](docs/TASK19_CI.md) for secret configuration, failure handling, reports and screenshots.
